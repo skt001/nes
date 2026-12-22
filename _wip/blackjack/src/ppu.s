@@ -1,0 +1,175 @@
+; ============================================================
+; ppu.s - PPU初期化・補助処理
+;
+;   - load_palettes: パレット全32byteを書き込む
+;   - ppu_rendering_off / ppu_rendering_on: 描画とNMI生成の切り替え
+;   - ppu_scroll_reset: 固定スクロール(0,0)とアドレスラッチを戻す
+;   - ppu_wait_vblank_start: 次のvblank開始へ同期する
+;   - ppu_oam_dma: シャドウOAMをPPUのOAMへ転送する
+;   - clear_nametable: ネームテーブル1ページを空白で埋める
+;
+; 背景は $2000 側1ページを固定スクロール(0,0)で使う。
+; ============================================================
+
+.include "constants.inc"
+.include "ram.inc"
+
+.export load_palettes
+.export ppu_rendering_off
+.export ppu_rendering_on
+.export ppu_scroll_reset
+.export ppu_wait_vblank_start
+.export ppu_oam_dma
+.export clear_nametable
+
+.segment "RODATA"
+    ; 背景は暗い緑。0:UI白 1:赤 2:ライトグレー 3:明るい青
+palette_data:
+    .byte $0B,$30,$30,$30
+    .byte $0B,$30,$30,$26
+    .byte $0B,$30,$30,$10
+    .byte $0B,$30,$30,$22
+    ; スプライトパレット4組
+    .byte $0B,$30,$30,$30
+    .byte $0B,$30,$30,$30
+    .byte $0B,$30,$30,$30
+    .byte $0B,$30,$30,$30
+
+.segment "CODE"
+
+; 破壊: A, X
+.proc load_palettes
+    lda PPUSTATUS       ; アドレスラッチをリセット
+    lda #$3F
+    sta PPUADDR
+    lda #$00
+    sta PPUADDR
+
+    ldx #0
+@loop:
+    lda palette_data,x
+    sta PPUDATA
+    inx
+    cpx #32
+    bne @loop
+    rts
+.endproc
+
+; 固定スクロール(0,0)へ戻す。アドレスラッチを戻し(PPUSTATUS読み出し)、
+; 背景ページ選択を合わせてからPPUSCROLLへ0を2回書く。
+; PPUCTRLをPPUSCROLLより先に書くこと(2回目のPPUSCROLL書き込みで
+; 内部レジスタへのコピーが効くため、NT選択ビットまで先に揃える。
+; PPUCTRL_BG_PAGEはNMI有効込みの値である)。
+; 描画再開前(ppu_rendering_on)と、毎NMIの最後のPPU操作として呼ぶこと。
+; 破壊: A
+.proc ppu_scroll_reset
+    lda PPUSTATUS       ; アドレスラッチをリセット
+    lda #PPUCTRL_BG_PAGE
+    sta PPUCTRL
+    lda #$00
+    sta PPUSCROLL
+    sta PPUSCROLL
+    rts
+.endproc
+
+; 背景・スプライトの描画を止め、NMI生成も止める(ネームテーブル書き込み中に
+; NMIがOAMDMA/PPUSCROLLを操作して衝突する余地をなくすため)
+; 破壊: A
+.proc ppu_rendering_off
+    lda #$00
+    sta PPUMASK
+    lda #PPUCTRL_NMI_OFF
+    sta PPUCTRL
+    rts
+.endproc
+
+; 背景・スプライトの描画を再開する
+; 描画OFF中にPPUアドレスが進んだままPPUMASKを有効化すると、再開した
+; 残り画面がスクロールしたまま表示されてちらつく。そのため、
+; 有効化の前に必ずスクロールを戻す(ppu_scroll_resetがPPUCTRLも書くので、
+; この時点でNMI生成も再有効化される)。
+; NMIを再有効化する前に nmiready を立て、次のNMIが入場できるようにする。
+; (レンダリング停止中はNMI自体が止まっているため、同期フラグは
+;  CPU側がフレーム末尾で cpudone を立てた後に次NMIが消費する)
+; 破壊: A
+.proc ppu_rendering_on
+    lda sync_flags
+    ora #SYNC_NMIREADY
+    sta sync_flags
+    jsr ppu_scroll_reset
+    lda #%00011110
+    sta PPUMASK
+    rts
+.endproc
+
+; 次のvblank開始へ同期する。PPUSTATUSの読み出しはvblankフラグを消すため、
+; 1回目の待ちで現在のvblank(画面の途中ではないが開始から時間がたっている
+; 場合がある)へ同期し、2回目の待ちで必ず次のvblank開始へ同期する。
+; これにより、呼び出し完了直後にはOAM転送と描画再開を行えるだけの
+; vblank時間が丸ごと残る。遷移で描画を再開するときに使うこと
+; (画面の途中で描画を再開すると、走査済みの行は空白で残りの行だけが
+; 新画面になる部分フレームが出てちらつく)ので、描画OFFのまま呼ぶこと。
+; 破壊: なし(フラグのみ)
+.proc ppu_wait_vblank_start
+@wait1:
+    bit PPUSTATUS
+    bpl @wait1              ; 1回目: 現在のvblankフラグが立つまで待つ(読み出しで消える)
+@wait2:
+    bit PPUSTATUS
+    bpl @wait2              ; 2回目: フラグが再び立つ(=次のvblank開始)まで待つ
+    rts
+.endproc
+
+; シャドウOAM(OAM_BUF)をPPUのOAMへ転送する(NMI内の転送と同じ手順)。
+; 遷移では build_oam の後に ppu_wait_vblank_start で同期し、これを呼んでから
+; ppu_rendering_on で描画を再開すること。シャドウの再構築だけではPPU側の
+; OAMは旧状態のまま次回転送まで残るため、先に転送しておく必要がある。
+; 転送中はCPUが止まる(513サイクル)。
+; 破壊: A
+.proc ppu_oam_dma
+    lda #$00
+    sta OAMADDR
+    lda #>OAM_BUF
+    sta OAMDMA
+    rts
+.endproc
+
+; ネームテーブル1ページ分(960タイル+属性テーブル64byte=1024byte)を
+; クリアする。タイル部分は空白タイル(TILE_BLANK)、属性テーブルは0(全象限が
+; パレット0番)で埋める。呼び出し側で ppu_rendering_off 済みであること。
+; in: A = 対象ページの上位byte(BG_NT_ADDR>>8 = $20)
+; 破壊: A, X, Y
+.proc clear_nametable
+    sta clear_nametable_page
+    lda PPUSTATUS
+    lda clear_nametable_page
+    sta PPUADDR
+    lda #$00
+    sta PPUADDR
+
+    ; タイル部分(960byte = 3 x 256 + 192)
+    lda #TILE_BLANK
+    ldy #3
+@tileOuter:
+    ldx #0
+@tileInner:
+    sta PPUDATA
+    inx
+    bne @tileInner
+    dey
+    bne @tileOuter
+    ldx #192
+@tileRest:
+    sta PPUDATA
+    dex
+    bne @tileRest
+
+    ; 属性テーブル(64byte)
+    lda #$00
+    ldx #64
+@attr:
+    sta PPUDATA
+    dex
+    bne @attr
+    rts
+.endproc
