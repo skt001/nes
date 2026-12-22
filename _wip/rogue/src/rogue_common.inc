@@ -9,7 +9,7 @@
 .include "ram.inc"
 
 .import rng_next, rng_init
-.import clear_nametable, draw_string
+.import clear_nametable, draw_string, set_attr_game
 .import vram_queue_put, vram_queue_clear
 .import sound_play_sfx
 .import sfx_hit_desc, sfx_hurt_desc, sfx_pickup_desc, sfx_potion_desc
@@ -18,6 +18,7 @@
 .import noise_play
 
 .export rogue_new_game
+.export en_char_tbl, en_pal_tbl, bit_test
 .export rogue_gen_floor
 .export rogue_draw_screen
 .export rogue_flush_hud
@@ -31,6 +32,7 @@
 
 ; 敵: r=rat g=goblin s=skeleton o=orc T=troll D=dragon
 en_char_tbl: .byte "rgsoTD"
+en_pal_tbl:  .byte 1, 1, 2, 2, 3, 3   ; 種族ごとのスプライトパレット
 en_hp_tbl:   .byte 4, 7, 10, 14, 22, 60
 en_atk_tbl:  .byte 2, 3, 4, 5, 7, 9
 en_def_tbl:  .byte 0, 0, 1, 1, 2, 3

@@ -199,7 +199,9 @@
     cmp #SND_NOTE_MAX+1
     bcs @skip               ; 0x7F以上は予約の制御記号(無視)
 
-    tax                     ; 音(X = ノート番号)
+    sec
+    sbc bgm_transpose       ; 移調(階層が深いほど低く。SFXには掛からない)
+    tax                     ; 音(X = 移調後のノート番号)
     lda snd1ch_suppress
     bne @record             ; 抑止中はレジスタへ書かない
     cpx snd1ch_prev_note

@@ -159,37 +159,9 @@ dir_dy: .byte $FF,1,0,0
     sta ptr0+1
     jsr bit_test
     sta calc_tmp        ; 視界内か
-    ; プレイヤー
-    lda calc_x
-    cmp player_x
-    bne @notPlayer
-    lda calc_y
-    cmp player_y
-    bne @notPlayer
-    lda #'@'
-    rts
-@notPlayer:
+    ; プレイヤーと敵はスプライトで描く。BGは地形とアイテムだけ
     lda calc_tmp
     beq @terrainDim
-    ; 敵
-    ldx #0
-@enLoop:
-    lda en_active,x
-    beq @enNext
-    lda en_x,x
-    cmp calc_x
-    bne @enNext
-    lda en_y,x
-    cmp calc_y
-    bne @enNext
-    lda en_type,x
-    tay
-    lda en_char_tbl,y
-    rts
-@enNext:
-    inx
-    cpx #MAX_ENEMIES
-    bcc @enLoop
     ; アイテム
     ldx #0
 @itLoop:
@@ -327,26 +299,6 @@ dir_dy: .byte $FF,1,0,0
     rts
 .endproc
 
-; queue_enemies - 見えている敵の位置を積む。破壊: A, X, Y
-.proc queue_enemies
-    ldx #0
-@loop:
-    lda en_active,x
-    beq @next
-    stx calc_i
-    lda en_x,x
-    sta calc_x
-    lda en_y,x
-    sta calc_y
-    jsr queue_cell
-    ldx calc_i
-@next:
-    inx
-    cpx #MAX_ENEMIES
-    bcc @loop
-    rts
-.endproc
-
 ; ------------------------------------------------------------
 ; rogue_draw_screen - 画面全体を描く (描画OFFで呼ぶこと)
 ; 破壊: A, X, Y
@@ -354,6 +306,7 @@ dir_dy: .byte $FF,1,0,0
 .proc rogue_draw_screen
     lda #>BG_NT_ADDR
     jsr clear_nametable
+    jsr set_attr_game
     jsr vram_queue_clear
     lda #0
     sta calc_y

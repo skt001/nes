@@ -85,11 +85,14 @@
 ; ------------------------------------------------------------
 ; sound_play_bgm - BGM記述子で1ch・2chを再生開始する(再生中なら頭から)
 ;   in: A = 記述子アドレス下位byte, Y = 上位byte
+;   移調(bgm_transpose)は0に戻す。移調したい呼び出し側は再生後に設定する。
 ; 破壊: A, Y
 ; ------------------------------------------------------------
 .proc sound_play_bgm
     sta sound_desc_ptr
     sty sound_desc_ptr+1
+    lda #0
+    sta bgm_transpose
 
     ldy #0
     lda (sound_desc_ptr),y

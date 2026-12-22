@@ -7,6 +7,8 @@
 ;   - ppu_wait_vblank_start: 次のvblank開始へ同期する
 ;   - ppu_oam_dma: シャドウOAMをPPUのOAMへ転送する
 ;   - clear_nametable: ネームテーブル1ページを空白で埋める
+;   - set_attr_game: ゲーム画面の属性テーブル(UI/ダンジョン/メッセージの色分け)
+;   - backdrop_update: 背景色(フロアごと、瀕死時はオレンジに明滅)
 ;
 ; 背景は $2000 側1ページを固定スクロール(0,0)で使う。
 ; ============================================================
@@ -21,22 +23,43 @@
 .export ppu_wait_vblank_start
 .export ppu_oam_dma
 .export clear_nametable
+.export set_attr_game, backdrop_update
 
 .segment "RODATA"
-    ; 全パレットを黒+白×3に統一。CHR-ROMのASCIIフォントは1bpp
-    ; (bitplane1が常に0)のため、実際に描画に使われるのは各組の
-    ; エントリ0(背景色相当)とエントリ1(文字/絵柄の色)のみである。
-    ; ($0F=黒、$30=白)
+    ; 文字の画素値はエントリ1-3のどれかを使うため、各組とも
+    ; エントリ1-3に同じ色を入れる。
+    ; エントリ0は画面全体で共有される背景色で、backdrop_updateが
+    ; 毎フレーム上書きする。
+    ; BG: 0=UI 1=ダンジョン 2=メッセージ 3=下部。文字は全部白で、
+    ; 階層の色は背景色(backdrop_update)だけで出す。
 palette_data:
     .byte $0F,$30,$30,$30
     .byte $0F,$30,$30,$30
     .byte $0F,$30,$30,$30
     .byte $0F,$30,$30,$30
-    ; スプライトパレット4組
-    .byte $0F,$30,$30,$30
-    .byte $0F,$30,$30,$30
-    .byte $0F,$30,$30,$30
-    .byte $0F,$30,$30,$30
+    ; スプライト: 0=プレイヤー/被弾フラッシュ(淡黄) 1=rat,goblin(緑)
+    ;             2=skeleton,orc(青緑) 3=troll,dragon(赤)
+    .byte $0F,$38,$38,$38
+    .byte $0F,$2A,$2A,$2A
+    .byte $0F,$2C,$2C,$2C
+    .byte $0F,$26,$26,$26
+
+    ; ゲーム画面の属性テーブル。レイアウトは属性境界に合わせてある:
+    ; 行0-1 UI(パレット0)、行2-21・列2-29 マップ(1)、
+    ; 行24-25 メッセージ(2)、行26-29 下部(3)。
+attr_game:
+    .byte $40,$50,$50,$50,$50,$50,$50,$10   ; 行0-3
+    .byte $44,$55,$55,$55,$55,$55,$55,$11   ; 行4-7
+    .byte $44,$55,$55,$55,$55,$55,$55,$11   ; 行8-11
+    .byte $44,$55,$55,$55,$55,$55,$55,$11   ; 行12-15
+    .byte $44,$55,$55,$55,$55,$55,$55,$11   ; 行16-19
+    .byte $04,$05,$05,$05,$05,$05,$05,$01   ; 行20-23
+    .byte $FA,$FA,$FA,$FA,$FA,$FA,$FA,$FA   ; 行24-27
+    .byte $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF   ; 行28-29
+
+    ; フロアごとの背景色。洞窟の茶から深部ほど赤紫へ、5階は赤茶。
+floor_backdrop:
+    .byte $07,$06,$05,$04,$06
 
 .segment "CODE"
 
@@ -55,6 +78,69 @@ palette_data:
     inx
     cpx #32
     bne @loop
+    rts
+.endproc
+
+; set_attr_game - ゲーム画面の属性テーブルを書く。描画OFFで呼ぶこと。
+; 破壊: A, X
+.proc set_attr_game
+    lda PPUSTATUS
+    lda #>(BG_NT_ADDR + 960)
+    sta PPUADDR
+    lda #<(BG_NT_ADDR + 960)
+    sta PPUADDR
+    ldx #0
+@loop:
+    lda attr_game,x
+    sta PPUDATA
+    inx
+    cpx #64
+    bne @loop
+    rts
+.endproc
+
+; backdrop_update - 背景色($3F00)を書く。NMIのvblank中で呼び、
+; 直後にppu_scroll_resetでアドレスラッチとスクロールを戻すこと。
+; タイトル/終了は黒、ゲーム中はフロア色、HPが最大の1/4以下なら
+; オレンジとフロア色を16フレーム周期で明滅させる。文字は白のまま。
+; 破壊: A, X
+.proc backdrop_update
+    lda game_state
+    cmp #STATE_TITLE
+    beq @black
+    cmp #STATE_END
+    beq @black
+    ldx depth
+    beq @black
+    cpx #6
+    bcs @black
+    lda game_state
+    cmp #STATE_GAME
+    bne @floor
+    lda player_hp
+    asl a
+    asl a
+    cmp player_max_hp
+    bcs @floor
+    lda frame_counter
+    and #$10
+    beq @floor
+    lda #$16            ; 暗いオレンジ
+    jmp @write
+@floor:
+    lda floor_backdrop-1,x
+    jmp @write
+@black:
+    lda #$0F
+@write:
+    pha
+    lda PPUSTATUS
+    lda #$3F
+    sta PPUADDR
+    lda #$00
+    sta PPUADDR
+    pla
+    sta PPUDATA
     rts
 .endproc
 

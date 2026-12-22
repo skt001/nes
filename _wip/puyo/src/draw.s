@@ -71,10 +71,10 @@ pd_color_tiles: .byte " RGB"
     sta OAM_BUF+2,y
     sta OAM_BUF+3,y
     lda #$F0
-    tya
-    clc
-    adc #4
-    tay
+    iny
+    iny
+    iny
+    iny
     dex
     bne @hideLoop
 

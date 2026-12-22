@@ -187,11 +187,6 @@
     ; 撃破
     lda #0
     sta en_active,x
-    lda en_x,x
-    sta calc_x
-    lda en_y,x
-    sta calc_y
-    jsr queue_cell
     ldx calc_i
     lda en_type,x
     tay
@@ -211,6 +206,10 @@
     jsr noise_play
     rts
 @alive:
+    lda calc_i
+    sta hit_flash_index
+    lda #8
+    sta hit_flash_timer
     lda #2
     jsr set_msg
     PLAY_SFX sfx_hit_desc
@@ -342,14 +341,15 @@
     sec
     sbc #5
     sta en_hp,x
-    bcs @nextI
+    bcc @blastKill
+    lda calc_i
+    sta hit_flash_index
+    lda #8
+    sta hit_flash_timer
+    jmp @nextI
+@blastKill:
     lda #0
     sta en_active,x
-    lda en_x,x
-    sta calc_x
-    lda en_y,x
-    sta calc_y
-    jsr queue_cell
     ldx calc_i
     lda en_type,x
     tay
@@ -459,7 +459,7 @@
     lda #0
     sta msg_fresh
     jsr compute_visible
-    jsr queue_enemies
+    jsr repop_check
     lda old_player_x
     sta calc_x
     lda old_player_y
@@ -746,30 +746,113 @@
     jsr enemy_at
     cmp #$FF
     bne @no
-    ; 移動してから旧位置と新位置を描き直す
-    ; (旧位置を先に積むと、まだ敵がいる文字が積まれて消えない)
+    ; 敵はスプライトなので、移動でBGの描き直しは要らない
     ldx calc_i
-    lda en_x,x
-    sta bfs_nx
-    lda en_y,x
-    sta bfs_ny
     lda target_x
     sta en_x,x
     lda target_y
     sta en_y,x
-    lda bfs_nx
-    sta calc_x
-    lda bfs_ny
-    sta calc_y
-    jsr queue_cell
-    lda target_x
-    sta calc_x
-    lda target_y
-    sta calc_y
-    jsr queue_cell
     lda #1
     rts
 @no:
     lda #0
+    rts
+.endproc
+
+; repop_check - REPOP_INTERVALターンごとに、敵が上限未満なら
+; 視界外へ1体補充する。経験値・スコアは通常どおり。
+; 破壊: A, X, Y
+.proc repop_check
+    dec repop_timer
+    beq @check
+    rts
+@check:
+    lda #REPOP_INTERVAL
+    sta repop_timer
+    ; 空きスロットと現在数
+    ldx #0
+    lda #0
+    sta calc_k          ; 現在数
+    lda #$FF
+    sta calc_j          ; 空きスロット
+@count:
+    lda en_active,x
+    beq @free
+    inc calc_k
+    jmp @countNext
+@free:
+    lda calc_j
+    cmp #$FF
+    bne @countNext
+    stx calc_j
+@countNext:
+    inx
+    cpx #MAX_ENEMIES
+    bcc @count
+    lda calc_k
+    cmp #MAX_ENEMIES
+    bcs @done
+    lda #20
+    sta repop_try
+@try:
+    jsr place_floor
+    beq @done
+    ; 視界外か
+    lda #<map_visible
+    sta ptr0
+    lda #>map_visible
+    sta ptr0+1
+    jsr bit_test
+    bne @retry
+    ; 他の敵と重ならないか
+    jsr enemy_at
+    cmp #$FF
+    bne @retry
+    jmp @spawn
+@retry:
+    dec repop_try
+    bne @try
+@done:
+    rts
+@spawn:
+    ldx calc_j
+    lda #1
+    sta en_active,x
+    lda calc_x
+    sta en_x,x
+    lda calc_y
+    sta en_y,x
+    lda #0
+    sta en_timer,x
+    ; 種類: 初期配置と同じくdepthで上限が上がる(ドラゴンは出ない)
+    lda depth
+    cmp #5
+    bcc @typeCap
+    lda #5
+@typeCap:
+    jsr rng_mod
+    ldx calc_j
+    sta en_type,x
+    tay
+    lda en_hp_tbl,y
+    ldx calc_j
+    sta en_hp,x
+    lda difficulty
+    beq @smartClear
+    ldx calc_j
+    lda en_hp,x
+    clc
+    adc #3
+    sta en_hp,x
+@smartClear:
+    ; 死んだ賢い敵のスロットへ入った場合は固定を引き継がない
+    lda calc_j
+    cmp smart_index
+    bne @msg
+    lda #$FF
+    sta smart_index
+@msg:
+    lda #19
+    jsr set_msg
     rts
 .endproc

@@ -33,6 +33,11 @@
 .proc rogue_gen_floor
     lda #$FF
     sta smart_index
+    sta hit_flash_index
+    lda #0
+    sta hit_flash_timer
+    lda #REPOP_INTERVAL
+    sta repop_timer
     ; 全面を壁に
     ldx #0
     lda #TILE_WALL
@@ -387,7 +392,7 @@
     bpl @clrIt
     lda #$FF
     sta boss_index
-    ; 敵数 = 3 + depth (最大10)
+    ; 敵数 = 3 + depth (最大7。不足分はリポップで補充される)
     lda depth
     clc
     adc #3

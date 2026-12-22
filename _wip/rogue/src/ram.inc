@@ -118,6 +118,7 @@
 .importzp oam_index     ; OAM_BUF内の次の書き込みオフセット(slot*4)。1枚書くごとに+4
 .importzp oam_put_tile  ; oam_put_sprite専用: タイル番号退避
 .importzp oam_put_x     ; oam_put_sprite専用: 引数(x座標)の保持
+.importzp oam_put_attr  ; oam_put_sprite引数: 属性(パレット等)
 
 ; ---- サウンドエンジン: BGM 1ch(snd_1ch.s) ----
 .importzp snd1ch_play_ptr_lo  ; snd1ch_play専用: 引数(ポインタ下位byte)の保持
@@ -156,6 +157,7 @@
 .importzp sfx_prev_note    ; 接続状態での直前の音(0=未定義。どの音も0にはならない)
 
 ; ---- サウンド窓口(sound.s) ----
+.importzp bgm_transpose    ; BGM移調量(半音)。snd1ch/snd2chがノート番号から引く
 .importzp bgm_title_ptr    ; +0/+1 - 再生中BGMのタイトル文字列へのポインタ
 .importzp sfx_title_ptr    ; +0/+1 - 再生中SFXのタイトル文字列へのポインタ
 .importzp sfx_priority     ; 再生中SFXの優先度(大きいほど強い。停止中は0)
@@ -191,5 +193,10 @@
 .import en_active, en_type, en_x, en_y, en_hp, en_timer
 .import it_active, it_type, it_x, it_y
 .import bfs_x, bfs_y, bfs_dist
+.import repop_timer     ; 次のリポップ判定までのターン数
+.import repop_try       ; repop_check専用: 配置試行の残り回数
+.import hit_flash_index ; 被弾フラッシュ中の敵添字($FFならなし)
+.import hit_flash_timer ; 被弾フラッシュの残りフレーム数
+.import spr_i           ; build_oam専用: 走査中の敵添字
 
 .import hud_num_buf

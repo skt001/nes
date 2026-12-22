@@ -30,6 +30,7 @@
 .import ppu_scroll_reset
 .import vram_queue_flush
 .import rogue_flush_hud
+.import backdrop_update
 .importzp hud_dirty
 .importzp vram_queue_count
 
@@ -82,6 +83,7 @@
     lda #SYNC_FLAGS_NMI_DONE
     sta sync_flags
 
+    jsr backdrop_update
     jsr ppu_scroll_reset       ; 最後のPPU操作としてスクロールを戻す
 
     pla

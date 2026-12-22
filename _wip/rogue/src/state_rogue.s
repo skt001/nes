@@ -288,6 +288,20 @@ STR str_level,  "LEVEL"
     lda #<bgm_dungeon_desc
     ldy #>bgm_dungeon_desc
     jsr sound_play_bgm
+    ; DQ1式: 1階降りるごとに短3度(3半音)低く、テンポも1tick遅く
+    lda depth
+    sec
+    sbc #1
+    sta bgm_transpose
+    asl a
+    clc
+    adc bgm_transpose   ; (depth-1)*3
+    sta bgm_transpose
+    lda depth
+    clc
+    adc #7              ; 8+(depth-1)
+    sta snd1ch_note_ticks
+    sta snd2ch_note_ticks
     rts
 @boss:
     lda #<bgm_boss_desc

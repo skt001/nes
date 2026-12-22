@@ -165,7 +165,8 @@ draw_string_addr_hi:  .res 1
 oam_index:    .res 1
 oam_put_tile: .res 1
 oam_put_x:    .res 1
-.exportzp oam_index, oam_put_tile, oam_put_x
+oam_put_attr: .res 1
+.exportzp oam_index, oam_put_tile, oam_put_x, oam_put_attr
 
 ; ---- サウンドエンジン: BGM 1ch(snd_1ch.s) ----
 snd1ch_play_ptr_lo: .res 1
@@ -210,12 +211,13 @@ sfx_prev_note:   .res 1
 .exportzp sfx_active, sfx_connected, sfx_prev_note
 
 ; ---- サウンド窓口(sound.s) ----
+bgm_transpose:  .res 1  ; BGM移調量(半音)。ノート番号から引く。DQ1式の階層低下用
 bgm_title_ptr:  .res 2
 sfx_title_ptr:  .res 2
 sfx_priority:   .res 1
 sound_desc_ptr: .res 2
 sound_score_lo: .res 1
-.exportzp bgm_title_ptr, sfx_title_ptr, sfx_priority, sound_desc_ptr, sound_score_lo
+.exportzp bgm_transpose, bgm_title_ptr, sfx_title_ptr, sfx_priority, sound_desc_ptr, sound_score_lo
 
 ; ---- math.s / vram_queue.s ----
 abs_diff_b: .res 1
@@ -278,5 +280,11 @@ bfs_dist: .res 64
 .export map_tiles, map_explored, map_visible, map_old_visible
 .export room_x, room_y, room_w, room_h, room_cx, room_cy
 .export en_active, en_type, en_x, en_y, en_hp, en_timer
+repop_timer:     .res 1
+repop_try:       .res 1
+hit_flash_index: .res 1
+hit_flash_timer: .res 1
+spr_i:           .res 1
+.export repop_timer, repop_try, hit_flash_index, hit_flash_timer, spr_i
 .export it_active, it_type, it_x, it_y
 .export bfs_x, bfs_y, bfs_dist
