@@ -264,27 +264,19 @@ room_w:  .res MAX_ROOMS
 room_h:  .res MAX_ROOMS
 room_cx: .res MAX_ROOMS
 room_cy: .res MAX_ROOMS
-en_active: .res MAX_ENEMIES
-en_type:   .res MAX_ENEMIES
-en_x:      .res MAX_ENEMIES
-en_y:      .res MAX_ENEMIES
-en_hp:     .res MAX_ENEMIES
-en_timer:  .res MAX_ENEMIES
-it_active: .res MAX_ITEMS
-it_type:   .res MAX_ITEMS
-it_x:      .res MAX_ITEMS
-it_y:      .res MAX_ITEMS
+ent_x:    .res MAX_ENTITIES
+ent_y:    .res MAX_ENTITIES
+en_hp:    .res MAX_ENEMIES
 bfs_x:    .res 48
 bfs_y:    .res 48
 bfs_dist: .res 64
 .export map_tiles, map_explored, map_visible, map_old_visible
 .export room_x, room_y, room_w, room_h, room_cx, room_cy
-.export en_active, en_type, en_x, en_y, en_hp, en_timer
+.export ent_x, ent_y, en_hp
 repop_timer:     .res 1
 repop_try:       .res 1
 hit_flash_index: .res 1
 hit_flash_timer: .res 1
 spr_i:           .res 1
 .export repop_timer, repop_try, hit_flash_index, hit_flash_timer, spr_i
-.export it_active, it_type, it_x, it_y
 .export bfs_x, bfs_y, bfs_dist

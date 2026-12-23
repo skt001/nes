@@ -127,6 +127,48 @@ MAP_Y0 = 2
 MAX_ENEMIES = 7
 REPOP_INTERVAL = 24   ; リポップ判定の間隔(ターン)
 MAX_ITEMS = 12
+; アイテムとFOEの共通枠。前MAX_ENEMIES枠がFOE、後MAX_ITEMS枠がアイテム。
+; ent_x: アイテム種別3bit + x5bit、ent_y: FOE種別3bit + y5bit。
+; アイテムはent_y上位が7、FOEはent_x上位が7、両方7なら空き枠。
+; hpはFOE分だけ別配列。タイマーは持たずframe_counterのマスクで代用する。
+MAX_ENTITIES = MAX_ENEMIES + MAX_ITEMS
+ENT_ITEM0 = MAX_ENEMIES
+ENT_EMPTY = 7
+ENT_TYPE_MASK = $E0
+ENT_COORD_MASK = $1F
+
+; 共通枠の読み出し。X=添字、Aへ値。破壊: A
+.macro ENT_LOAD_X
+    lda ent_x,x
+    and #ENT_COORD_MASK
+.endmacro
+.macro ENT_LOAD_Y
+    lda ent_y,x
+    and #ENT_COORD_MASK
+.endmacro
+.macro ENT_LOAD_ITEM_TYPE
+    lda ent_x,x
+    lsr a
+    lsr a
+    lsr a
+    lsr a
+    lsr a
+.endmacro
+.macro ENT_LOAD_FOE_TYPE
+    lda ent_y,x
+    lsr a
+    lsr a
+    lsr a
+    lsr a
+    lsr a
+.endmacro
+; 空き枠ならZ=1 (両方の上位3bitが7)。破壊: A
+.macro ENT_TEST_EMPTY
+    lda ent_x,x
+    and ent_y,x
+    and #ENT_TYPE_MASK
+    cmp #ENT_TYPE_MASK
+.endmacro
 MAX_ROOMS = 6
 TILE_WALL = 0
 TILE_FLOOR = 1

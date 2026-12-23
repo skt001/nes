@@ -16,7 +16,7 @@
 ; 破壊: A, X
 .proc smart_measure
     ldx smart_scan_i
-    lda en_x,x
+    ENT_LOAD_X
     sec
     sbc player_x
     bcs @dxPos
@@ -26,7 +26,7 @@
 @dxPos:
     sta smart_scan_dx
     ldx smart_scan_i
-    lda en_y,x
+    ENT_LOAD_Y
     sec
     sbc player_y
     bcs @dyPos
@@ -50,7 +50,7 @@
     cmp #MAX_ENEMIES
     bcs @clear
     tax
-    lda en_active,x
+    ENT_TEST_EMPTY
     beq @clear
     stx smart_scan_i
     jsr smart_measure
@@ -67,7 +67,7 @@
     sta smart_scan_i
 @loop:
     ldx smart_scan_i
-    lda en_active,x
+    ENT_TEST_EMPTY
     beq @next
     jsr smart_measure
     lda smart_scan_dist
@@ -87,16 +87,20 @@
     bcc @take
     bne @next
     ; 同距離なら上、次に左
-    ldx smart_scan_i
-    lda en_y,x
     ldx smart_index
-    cmp en_y,x
+    ENT_LOAD_Y
+    sta calc_tmp
+    ldx smart_scan_i
+    ENT_LOAD_Y
+    cmp calc_tmp
     bcc @take
     bne @next
-    ldx smart_scan_i
-    lda en_x,x
     ldx smart_index
-    cmp en_x,x
+    ENT_LOAD_X
+    sta calc_tmp
+    ldx smart_scan_i
+    ENT_LOAD_X
+    cmp calc_tmp
     bcs @next
 @take:
     lda smart_scan_dist
@@ -413,9 +417,9 @@
     sta astar_next_g
     sta astar_parent_dir
     ldx calc_i
-    lda en_x,x
+    ENT_LOAD_X
     sta astar_next_x
-    lda en_y,x
+    ENT_LOAD_Y
     sta astar_next_y
     jsr astar_mark_visited
     jsr astar_push_next
@@ -479,11 +483,11 @@
     adc dir_dy,x
     sta astar_next_y
     ldx calc_i
-    lda astar_next_x
-    cmp en_x,x
+    ENT_LOAD_X
+    cmp astar_next_x
     bne @moveBack
-    lda astar_next_y
-    cmp en_y,x
+    ENT_LOAD_Y
+    cmp astar_next_y
     beq @firstStep
 @moveBack:
     lda astar_next_x

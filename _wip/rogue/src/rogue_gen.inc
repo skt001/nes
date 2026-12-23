@@ -379,17 +379,13 @@
 
 ; spawn_all - 敵とアイテムを配置する。破壊: A, X, Y
 .proc spawn_all
-    ldx #MAX_ENEMIES-1
-    lda #0
-@clrEn:
-    sta en_active,x
+    ldx #MAX_ENTITIES-1
+@clrEnt:
+    lda #ENT_TYPE_MASK
+    sta ent_x,x
+    sta ent_y,x
     dex
-    bpl @clrEn
-    ldx #MAX_ITEMS-1
-@clrIt:
-    sta it_active,x
-    dex
-    bpl @clrIt
+    bpl @clrEnt
     lda #$FF
     sta boss_index
     ; 敵数 = 3 + depth (最大7。不足分はリポップで補充される)
@@ -409,12 +405,10 @@
     jsr place_floor
     beq @enNext
     ldx calc_j
-    lda #1
-    sta en_active,x
     lda calc_x
-    sta en_x,x
+    sta ent_x,x
     lda calc_y
-    sta en_y,x
+    sta ent_y,x
     ; 種類: depthで上限が上がる
     lda depth
     cmp #5
@@ -423,13 +417,11 @@
 @typeCap:
     jsr rng_mod
     ldx calc_j
-    sta en_type,x
     tay
+    jsr ent_set_foe_type
     lda en_hp_tbl,y
     ldx calc_j
     sta en_hp,x
-    lda #0
-    sta en_timer,x
     ; HARDはHP+3
     lda difficulty
     beq @enNext
@@ -449,7 +441,7 @@
     bcc @items
     ldx #0
 @findSlot:
-    lda en_active,x
+    ENT_TEST_EMPTY
     beq @dragon
     inx
     cpx #MAX_ENEMIES
@@ -457,38 +449,33 @@
     ldx #0
 @dragon:
     stx boss_index
-    lda #1
-    sta en_active,x
-    lda #EN_DRAGON
-    sta en_type,x
     lda amulet_x
-    sta en_x,x
+    sta ent_x,x
     lda amulet_y
-    sta en_y,x
+    sta ent_y,x
+    lda #EN_DRAGON
+    jsr ent_set_foe_type
+    ldx boss_index
     lda en_hp_tbl+EN_DRAGON
     sta en_hp,x
-    lda #0
-    sta en_timer,x
     ; アミュレットはドラゴンの足元ではなく隣に置く
-    ldx #0
+    ldx #ENT_ITEM0
 @amuletSlot:
-    lda it_active,x
+    ENT_TEST_EMPTY
     beq @amuletPut
     inx
-    cpx #MAX_ITEMS
+    cpx #MAX_ENTITIES
     bcc @amuletSlot
     jmp @items
 @amuletPut:
-    lda #1
-    sta it_active,x
-    lda #ITEM_AMULET
-    sta it_type,x
     lda amulet_x
-    sta it_x,x
+    sta ent_x,x
     lda amulet_y
     clc
     adc #1
-    sta it_y,x
+    sta ent_y,x
+    lda #ITEM_AMULET
+    jsr ent_set_item_type
 @items:
     ; アイテム数 = 4 + depth
     lda depth
@@ -498,23 +485,23 @@
     bcc @itCount
     lda #MAX_ITEMS
 @itCount:
+    clc
+    adc #ENT_ITEM0
     sta calc_i
-    ldx #0
+    ldx #ENT_ITEM0
 @itLoop:
     cpx calc_i
     bcs @done
     stx calc_j
-    lda it_active,x
+    ENT_TEST_EMPTY
     bne @itNext
     jsr place_floor
     beq @itNext
     ldx calc_j
-    lda #1
-    sta it_active,x
     lda calc_x
-    sta it_x,x
+    sta ent_x,x
     lda calc_y
-    sta it_y,x
+    sta ent_y,x
     lda #10
     jsr rng_mod
     ldx calc_j
@@ -545,7 +532,7 @@
 @gold:
     lda #ITEM_GOLD
 @setType:
-    sta it_type,x
+    jsr ent_set_item_type
 @itNext:
     ldx calc_j
     inx

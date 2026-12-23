@@ -190,8 +190,7 @@
 .import map_tiles, map_explored, map_visible, map_old_visible
 .importzp hud_value_lo, hud_value_hi, hud_digit
 .import room_x, room_y, room_w, room_h, room_cx, room_cy
-.import en_active, en_type, en_x, en_y, en_hp, en_timer
-.import it_active, it_type, it_x, it_y
+.import ent_x, ent_y, en_hp
 .import bfs_x, bfs_y, bfs_dist
 .import repop_timer     ; 次のリポップ判定までのターン数
 .import repop_try       ; repop_check専用: 配置試行の残り回数

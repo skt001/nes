@@ -132,11 +132,13 @@
 .proc build_oam_enemy
 
     ldx spr_i
-    lda en_active,x
-    beq @done
-    lda en_x,x
+    ENT_TEST_EMPTY
+    bne @active
+    jmp @done
+@active:
+    ENT_LOAD_X
     sta calc_x
-    lda en_y,x
+    ENT_LOAD_Y
     sta calc_y
     lda #<map_visible
     sta ptr0
@@ -145,7 +147,7 @@
     jsr bit_test
     beq @done
     ldx spr_i
-    lda en_type,x
+    ENT_LOAD_FOE_TYPE
     tay
     lda en_pal_tbl,y
     sta oam_put_attr
@@ -159,14 +161,14 @@
     sta oam_put_attr
 @attrDone:
     ldx spr_i
-    lda en_x,x
+    ENT_LOAD_X
     clc
     adc #MAP_X0
     asl a
     asl a
     asl a
     sta calc_x          ; ピクセルX
-    lda en_y,x
+    ENT_LOAD_Y
     clc
     adc #MAP_Y0
     asl a
@@ -177,7 +179,7 @@
     sta calc_y          ; ピクセルY-1
     ; ドラゴン以外は上下動 (16フレーム周期、添字で位相をずらす)
     ldx spr_i
-    lda en_type,x
+    ENT_LOAD_FOE_TYPE
     cmp #EN_DRAGON
     beq @noBob
     lda frame_counter
@@ -193,7 +195,7 @@
     sta calc_y
 @noBob:
     ldx spr_i
-    lda en_type,x
+    ENT_LOAD_FOE_TYPE
     tay
     lda en_char_tbl,y
     tay

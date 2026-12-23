@@ -81,12 +81,12 @@
 .proc enemy_at
     ldx #0
 @loop:
-    lda en_active,x
+    ENT_TEST_EMPTY
     beq @next
-    lda en_x,x
+    ENT_LOAD_X
     cmp calc_x
     bne @next
-    lda en_y,x
+    ENT_LOAD_Y
     cmp calc_y
     bne @next
     txa
@@ -160,7 +160,7 @@
 ; player_attack - calc_i の敵を攻撃する。破壊: A, X, Y
 .proc player_attack
     ldx calc_i
-    lda en_type,x
+    ENT_LOAD_FOE_TYPE
     tay
     lda en_def_tbl,y
     sta calc_tmp
@@ -184,19 +184,19 @@
     sbc calc_tmp
     sta en_hp,x
     bcs @alive
-    ; 撃破
-    lda #0
-    sta en_active,x
+    ; 撃破 (typeを読んでから枠を空きにする)
     ldx calc_i
-    lda en_type,x
+    ENT_LOAD_FOE_TYPE
     tay
     lda en_score_tbl,y
     jsr add_score
     ldx calc_i
-    lda en_type,x
+    ENT_LOAD_FOE_TYPE
     tay
     lda en_xp_tbl,y
     jsr gain_xp
+    ldx calc_i
+    jsr ent_clear
     lda msg_id
     cmp #16
     beq @done
@@ -221,26 +221,27 @@
 
 ; pickup_check - プレイヤー位置のアイテムを拾う。破壊: A, X, Y
 .proc pickup_check
-    ldx #0
+    ldx #ENT_ITEM0
 @loop:
-    lda it_active,x
+    ENT_TEST_EMPTY
     bne @checkIt
     jmp @next
 @checkIt:
-    lda it_x,x
+    ENT_LOAD_X
     cmp player_x
     beq @checkY
     jmp @next
 @checkY:
-    lda it_y,x
+    ENT_LOAD_Y
     cmp player_y
     beq @foundIt
     jmp @next
 @foundIt:
     stx calc_i
-    lda #0
-    sta it_active,x
-    lda it_type,x
+    ENT_LOAD_ITEM_TYPE
+    pha
+    jsr ent_clear
+    pla
     cmp #ITEM_POTION
     beq @potion
     cmp #ITEM_SCROLL
@@ -312,7 +313,7 @@
     rts
 @next:
     inx
-    cpx #MAX_ITEMS
+    cpx #MAX_ENTITIES
     bcs @blastDone
     jmp @loop
 @blastDone:
@@ -323,12 +324,12 @@
 .proc scroll_blast
     ldx #0
 @loop:
-    lda en_active,x
+    ENT_TEST_EMPTY
     beq @next
     stx calc_i
-    lda en_x,x
+    ENT_LOAD_X
     sta calc_x
-    lda en_y,x
+    ENT_LOAD_Y
     sta calc_y
     lda #<map_visible
     sta ptr0
@@ -348,18 +349,18 @@
     sta hit_flash_timer
     jmp @nextI
 @blastKill:
-    lda #0
-    sta en_active,x
     ldx calc_i
-    lda en_type,x
+    ENT_LOAD_FOE_TYPE
     tay
     lda en_score_tbl,y
     jsr add_score
     ldx calc_i
-    lda en_type,x
+    ENT_LOAD_FOE_TYPE
     tay
     lda en_xp_tbl,y
     jsr gain_xp
+    ldx calc_i
+    jsr ent_clear
 @nextI:
     ldx calc_i
 @next:
@@ -483,7 +484,6 @@
     beq @others
     sta calc_i
     tax
-    inc en_timer,x
     jsr enemy_act
     lda game_over_flag
     bne @done
@@ -492,10 +492,9 @@
 @loop:
     cpx smart_index
     beq @next
-    lda en_active,x
+    ENT_TEST_EMPTY
     beq @next
     stx calc_i
-    inc en_timer,x
     jsr enemy_act
     lda game_over_flag
     bne @done
@@ -512,7 +511,7 @@
 .proc enemy_act
     ldx calc_i
     ; 距離 (マンハッタン)
-    lda en_x,x
+    ENT_LOAD_X
     sec
     sbc player_x
     bcs @dxPos
@@ -522,7 +521,7 @@
 @dxPos:
     sta calc_tmp        ; |dx|
     ldx calc_i
-    lda en_y,x
+    ENT_LOAD_Y
     sec
     sbc player_y
     bcs @dyPos
@@ -535,13 +534,15 @@
     adc calc_tmp
     sta calc_k          ; 距離
     cmp #2
-    bcc @adjacent
-    ; ドラゴンのブレス: 同行/同列で距離2..6、3ターンに1回
+    bcc @attack
+    ; ドラゴンのブレス: 同行/同列で距離2..6、frame_counterの位相で判定
     ldx calc_i
-    lda en_type,x
+    ENT_LOAD_FOE_TYPE
     cmp #EN_DRAGON
-    bne @chase
-    lda en_timer,x
+    beq @dragon
+    jmp @chase
+@dragon:
+    lda frame_counter
     and #3
     cmp #2
     bne @chase
@@ -561,20 +562,9 @@
     lda #6
     jsr damage_player
     rts
-@adjacent:
-    ; 斜め隣接も攻撃する (距離1、またはdx=dy=1)
-    lda calc_k
-    cmp #1
-    beq @attack
-    lda calc_tmp
-    cmp #1
-    bne @chase
-    lda calc_tmp2
-    cmp #1
-    bne @chase
 @attack:
     ldx calc_i
-    lda en_type,x
+    ENT_LOAD_FOE_TYPE
     tay
     lda en_atk_tbl,y
     sta calc_tmp
@@ -676,7 +666,7 @@
 ; step_x_toward - X方向へ1歩。out: A=1 動いた。破壊: A, X, Y
 .proc step_x_toward
     ldx calc_i
-    lda en_x,x
+    ENT_LOAD_X
     cmp player_x
     beq @no
     bcc @right
@@ -699,7 +689,7 @@
 ; step_y_toward - Y方向へ1歩。out: A=1 動いた。破壊: A, X, Y
 .proc step_y_toward
     ldx calc_i
-    lda en_y,x
+    ENT_LOAD_Y
     cmp player_y
     beq @no
     bcc @down
@@ -722,12 +712,12 @@
 ; enemy_step - calc_i の敵を calc_dx/dy へ動かす。out: A=1 成功。破壊: A, X, Y
 .proc enemy_step
     ldx calc_i
-    lda en_x,x
+    ENT_LOAD_X
     clc
     adc calc_dx
     sta target_x
     sta calc_x
-    lda en_y,x
+    ENT_LOAD_Y
     clc
     adc calc_dy
     sta target_y
@@ -749,9 +739,9 @@
     ; 敵はスプライトなので、移動でBGの描き直しは要らない
     ldx calc_i
     lda target_x
-    sta en_x,x
+    jsr ent_set_x
     lda target_y
-    sta en_y,x
+    jsr ent_set_y
     lda #1
     rts
 @no:
@@ -776,7 +766,7 @@
     lda #$FF
     sta calc_j          ; 空きスロット
 @count:
-    lda en_active,x
+    ENT_TEST_EMPTY
     beq @free
     inc calc_k
     jmp @countNext
@@ -816,14 +806,10 @@
     rts
 @spawn:
     ldx calc_j
-    lda #1
-    sta en_active,x
     lda calc_x
-    sta en_x,x
+    sta ent_x,x
     lda calc_y
-    sta en_y,x
-    lda #0
-    sta en_timer,x
+    sta ent_y,x
     ; 種類: 初期配置と同じくdepthで上限が上がる(ドラゴンは出ない)
     lda depth
     cmp #5
@@ -832,8 +818,8 @@
 @typeCap:
     jsr rng_mod
     ldx calc_j
-    sta en_type,x
     tay
+    jsr ent_set_foe_type
     lda en_hp_tbl,y
     ldx calc_j
     sta en_hp,x

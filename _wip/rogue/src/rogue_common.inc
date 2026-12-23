@@ -41,6 +41,85 @@ en_score_tbl:.byte 10, 20, 35, 50, 90, 200
 
 it_char_tbl: .byte "!?/]$*&"
 
+.segment "CODE"
+
+; ent_set_x / ent_set_y / ent_set_item_type / ent_set_foe_type - 共通枠へ書く
+; in: X=添字、A=値。他のフィールドは保つ。破壊: A
+.proc ent_set_x
+    and #ENT_COORD_MASK
+    pha
+    lda ent_x,x
+    and #ENT_TYPE_MASK
+    sta ent_x,x
+    pla
+    ora ent_x,x
+    sta ent_x,x
+    rts
+.endproc
+
+.proc ent_set_y
+    and #ENT_COORD_MASK
+    pha
+    lda ent_y,x
+    and #ENT_TYPE_MASK
+    sta ent_y,x
+    pla
+    ora ent_y,x
+    sta ent_y,x
+    rts
+.endproc
+
+.proc ent_set_item_type
+    asl a
+    asl a
+    asl a
+    asl a
+    asl a
+    pha
+    lda ent_x,x
+    and #ENT_COORD_MASK
+    sta ent_x,x
+    pla
+    ora ent_x,x
+    sta ent_x,x
+    lda ent_y,x
+    ora #ENT_TYPE_MASK
+    sta ent_y,x
+    rts
+.endproc
+
+.proc ent_set_foe_type
+    asl a
+    asl a
+    asl a
+    asl a
+    asl a
+    pha
+    lda ent_y,x
+    and #ENT_COORD_MASK
+    sta ent_y,x
+    pla
+    ora ent_y,x
+    sta ent_y,x
+    lda ent_x,x
+    ora #ENT_TYPE_MASK
+    sta ent_x,x
+    rts
+.endproc
+
+; ent_clear - 枠を空きにする。in: X=添字。破壊: A
+.proc ent_clear
+    lda ent_x,x
+    ora #ENT_TYPE_MASK
+    sta ent_x,x
+    lda ent_y,x
+    ora #ENT_TYPE_MASK
+    sta ent_y,x
+    rts
+.endproc
+
+.segment "RODATA"
+
 ; 行オフセット (y*28)
 row_off_lo:
     .byte 0,28,56,84,112,140,168,196,224,252

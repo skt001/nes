@@ -163,23 +163,23 @@ dir_dy: .byte $FF,1,0,0
     lda calc_tmp
     beq @terrainDim
     ; アイテム
-    ldx #0
+    ldx #ENT_ITEM0
 @itLoop:
-    lda it_active,x
+    ENT_TEST_EMPTY
     beq @itNext
-    lda it_x,x
+    ENT_LOAD_X
     cmp calc_x
     bne @itNext
-    lda it_y,x
+    ENT_LOAD_Y
     cmp calc_y
     bne @itNext
-    lda it_type,x
+    ENT_LOAD_ITEM_TYPE
     tay
     lda it_char_tbl,y
     rts
 @itNext:
     inx
-    cpx #MAX_ITEMS
+    cpx #MAX_ENTITIES
     bcc @itLoop
     jsr tile_at
     cmp #TILE_WALL
