@@ -73,9 +73,18 @@
 .importzp sfx_connected    ; 1=接続状態が有効(STX以降ETXまで)、0=無効
 .importzp sfx_prev_note    ; 接続状態での直前の音(0=未定義。どの音も0にはならない)
 
+; ---- サウンドエンジン: DTMF(dtmf.s) ----
+.importzp dtmf_play_ptr_lo  ; dtmf_play専用: 引数(ポインタ下位byte)の保持
+.importzp dtmf_ptr          ; +0/+1 - 再生中の譜面への16bitポインタ
+.importzp dtmf_pos          ; 譜面内の現在の読み取り位置(dtmf_ptr+1が指すページ内のオフセット)
+.importzp dtmf_tick         ; 現在の区間(音・間隔・休止)の残りフレーム数
+.importzp dtmf_active       ; 0以外の間、動作中(Pulse1とPulse2を使っている)。0ならupdateは何もしない
+.importzp dtmf_sounding     ; 1=音を鳴らしている区間、0=無音の区間(間隔・休止・次の文字の読み取り待ち)
+
 ; ---- サウンド窓口(sound.s) ----
 .importzp bgm_title_ptr    ; +0/+1 - 再生中BGMのタイトル文字列へのポインタ
 .importzp sfx_title_ptr    ; +0/+1 - 再生中SFXのタイトル文字列へのポインタ
+.importzp dtmf_title_ptr   ; +0/+1 - 再生中DTMFのタイトル文字列へのポインタ
 .importzp sfx_priority     ; 再生中SFXの優先度(大きいほど強い。停止中は0)
 .importzp noise_timer      ; ノイズ効果音の残りフレーム数(noise_sfx.s)
 .importzp noise_type       ; 再生中ノイズの種別=優先度(停止中は0)

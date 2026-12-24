@@ -49,6 +49,20 @@ BGM_NOTE_TICKS = 30
 SFX_NOTE_TICKS = 6
 
 ; ============================================================
+; DTMF (dtmf.s)
+; ============================================================
+; 低群をPulse1、高群をPulse2が鳴らす。duty/halt/cvol は constants の DTMF_CTRL_BASE。
+DTMF_VOL_LOW  = 15
+DTMF_VOL_HIGH = 15
+DTMF_CTRL_LOW  = DTMF_CTRL_BASE | DTMF_VOL_LOW    ; Pulse1
+DTMF_CTRL_HIGH = DTMF_CTRL_BASE | DTMF_VOL_HIGH   ; Pulse2
+
+; 長さ(フレーム数。いずれも1以上)。電話の規格では、音も間隔も40ms以上。
+DTMF_TONE_FRAMES = 5     ; 1キーの音(NTSCで約83ms)
+DTMF_GAP_FRAMES  = 5     ; 音の後の無音(キーの間隔)
+DTMF_REST_FRAMES = 30    ; 休止記号1つ分の無音
+
+; ============================================================
 ; VRAM転送キュー(vram_queue.s)の設定
 ; ============================================================
 VRAM_QUEUE_MAX = 16         ; キューに積めるタイル書き込みの上限

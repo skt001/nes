@@ -10,6 +10,9 @@
 ; エンジンを毎フレーム更新し、Pulse2をBGM 2chとSFXのどちらが鳴らすかを
 ; 決める。3つのエンジンは互いを知らない。
 ;
+; これらとは別の実装として、DTMF信号を鳴らす dtmf.s がある。DTMFは
+; Pulse1とPulse2を使うため、このファイルが上の3つの発音をすべて抑止する。
+;
 ; 譜面の書式(データ規約)はconstants.inc、仕様はdoc/SCORE_SPEC.txt。
 ;
 ; 再生は「記述子」で渡す。タイトル・テンポ・譜面を1組にしておくことで、
@@ -27,11 +30,17 @@
 ;     +2 .byte テンポ
 ;     +3 .byte 優先度(大きいほど強い)
 ;     +4 .word 譜面
+;   DTMF記述子(4byte):
+;     +0 .word タイトル文字列(0終端)
+;     +2 .word 譜面(DTMF専用の文字列。doc/DTMF_SPEC.txt)
 ;
-; タイトルは bgm_title_ptr / sfx_title_ptr に保持され、表示や
+; タイトルは bgm_title_ptr / sfx_title_ptr / dtmf_title_ptr に保持され、
 ; 表示に使える。SFXは再生中の優先度より弱い要求を
 ; 捨てる(同等以上なら頭から鳴らし直す)。SFXの再生中はBGM 2chの発音を
 ; 抑止する(譜面は進め続けるため、SFXが終わると次の音符から再開する)。
+; DTMFの再生中は、BGM 1ch・BGM 2ch・SFXの発音をすべて抑止する(同じく、
+; 譜面は進め続ける)。DTMFの再生中に受け付けたBGMやSFXの要求は、
+; 譜面が進むだけで鳴らない。
 ; ============================================================
 
 .include "constants.inc"
@@ -39,7 +48,9 @@
 
 .import snd1ch_init, snd1ch_play, snd1ch_stop, snd1ch_update
 .import snd2ch_init, snd2ch_play, snd2ch_stop, snd2ch_update, snd2ch_set_suppress
-.import sfx_init, sfx_play, sfx_stop, sfx_update
+.import snd1ch_set_suppress
+.import sfx_init, sfx_play, sfx_stop, sfx_update, sfx_set_suppress
+.import dtmf_init, dtmf_play, dtmf_stop, dtmf_update
 .import noise_init
 
 .export sound_init
@@ -48,6 +59,8 @@
 .export sound_stop_sfx
 .export sound_play_bgm
 .export sound_play_sfx
+.export sound_play_dtmf
+.export sound_stop_dtmf
 
 .segment "CODE"
 
@@ -62,6 +75,7 @@
     jsr snd2ch_init
     jsr sfx_init
     jsr noise_init
+    jsr dtmf_init
     lda #0
     sta sfx_priority
     rts
@@ -166,17 +180,57 @@
 
 
 ; ------------------------------------------------------------
+; sound_play_dtmf - DTMF記述子でDTMF信号を再生開始する(再生中なら頭から)
+;   in: A = 記述子アドレス下位byte, Y = 上位byte
+; 破壊: A, Y
+; ------------------------------------------------------------
+.proc sound_play_dtmf
+    sta sound_desc_ptr
+    sty sound_desc_ptr+1
+
+    ldy #0
+    lda (sound_desc_ptr),y
+    sta dtmf_title_ptr
+    iny
+    lda (sound_desc_ptr),y
+    sta dtmf_title_ptr+1
+    iny
+    lda (sound_desc_ptr),y
+    sta sound_score_lo
+    iny
+    lda (sound_desc_ptr),y
+    tay
+    lda sound_score_lo
+    jsr dtmf_play
+    rts
+.endproc
+
+; 破壊: A
+.proc sound_stop_dtmf
+    jsr dtmf_stop
+    rts
+.endproc
+
+; ------------------------------------------------------------
 ; sound_update - 毎vblank、nmi.sから直接呼ばれる(main loopの遅延に
 ; 左右されず音声の刻みを維持するため)
-;   先にSFXを更新してPulse2を使っているかを確定させ、その結果でBGM 2chの
-;   発音を抑止/解除してから、BGMの2チャンネルを更新する。
+;   先にDTMFを更新してPulse1・Pulse2を使っているかを確定させ、その結果で
+;   BGM 1chとSFXの発音を抑止/解除する。次にSFXを更新してPulse2を使っているかを
+;   確定させ、SFXまたはDTMFが使っているならBGM 2chの発音を抑止/解除してから、
+;   BGMの2チャンネルを更新する。
 ;   NMI/CPUフレーム同期により、CPU側のsound_play_*との排他は
 ;   同期機構が保証するため、ここでは追加の排他処理を持たない。
 ; ------------------------------------------------------------
 ; 破壊: A, X, Y
 .proc sound_update
+    jsr dtmf_update
+    lda dtmf_active         ; 0以外=DTMFがPulse1とPulse2を使っている
+    jsr snd1ch_set_suppress
+    lda dtmf_active
+    jsr sfx_set_suppress
     jsr sfx_update
     lda sfx_active          ; 0以外=SFXがPulse2を使っている
+    ora dtmf_active
     jsr snd2ch_set_suppress
     jsr snd1ch_update
     jsr snd2ch_update

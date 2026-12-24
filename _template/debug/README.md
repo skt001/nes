@@ -23,4 +23,7 @@
   目視確認する。
 - **verify_period_table.py** ―― `src/period_table.s` の値をAPU周波数
   計算式から直接再計算して照合する。
+- **verify_dtmf_table.py** ―― `src/dtmf_table.s` のキー配置とタイマ値を、
+  APU周波数計算式とDTMFの規格値から直接再計算して照合する。実周波数の
+  誤差が規格の±1.5%以内かも確認する。
 - **ascii_art_conv.py** ―― テキストの見た目幅などを測る補助。

@@ -97,15 +97,25 @@ sfx_prev_note:   .res 1
 .exportzp sfx_play_ptr_lo, sfx_ptr, sfx_pos, sfx_base_hi, sfx_tick, sfx_note_ticks, sfx_suppress
 .exportzp sfx_active, sfx_connected, sfx_prev_note
 
+; ---- サウンドエンジン: DTMF(dtmf.s) ----
+dtmf_play_ptr_lo: .res 1
+dtmf_ptr:         .res 2
+dtmf_pos:         .res 1
+dtmf_tick:        .res 1
+dtmf_active:      .res 1
+dtmf_sounding:    .res 1
+.exportzp dtmf_play_ptr_lo, dtmf_ptr, dtmf_pos, dtmf_tick, dtmf_active, dtmf_sounding
+
 ; ---- サウンド窓口(sound.s) ----
 bgm_title_ptr:  .res 2
 sfx_title_ptr:  .res 2
+dtmf_title_ptr: .res 2
 sfx_priority:   .res 1
 noise_timer:    .res 1
 noise_type:     .res 1
 sound_desc_ptr: .res 2
 sound_score_lo: .res 1
-.exportzp bgm_title_ptr, sfx_title_ptr, sfx_priority, sound_desc_ptr, sound_score_lo
+.exportzp bgm_title_ptr, sfx_title_ptr, dtmf_title_ptr, sfx_priority, sound_desc_ptr, sound_score_lo
 .exportzp noise_timer, noise_type
 
 ; ---- math.s / vram_queue.s ----

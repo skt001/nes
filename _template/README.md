@@ -16,7 +16,8 @@ NROM-256（Mapper 0）、PRG-ROM 32KiB、CHR-ROM 8KiB固定で、
 
 サンプルの状態として、タイトル・デモ・ポーズの3つが入っている。
 デモ画面では十字キーでスプライトの文字「@」を動かし、Aボタンで
-効果音を鳴らす。画面右上には処理落ちカウンタ（LAGの16進2桁）が常に出る。
+効果音を鳴らす。タイトル画面ではAボタンでDTMF信号（全16キー）を鳴らす。
+画面右上には処理落ちカウンタ（LAGの16進2桁）が常に出る。
 
 この雛型はコピーして使う前提である。不要なものは、コピー先で
 ファイル・RAM変数・呼び出しごと消す。乱数、math、VRAM転送キューも
@@ -59,9 +60,9 @@ python3 debug/verify_rom.py build/template.nes --map build/template.map
 src/            アセンブリソース一式（下記参照）
 nrom256.cfg     ld65 リンカ設定（PRG/CHR/セグメント配置）
 Makefile        ca65/ld65 の呼び出し
-doc/            譜面仕様（SCORE_SPEC.txt）・開発規約（CONVENTIONS.md）・変更履歴
+doc/            譜面仕様（SCORE_SPEC.txt）・DTMF譜面仕様（DTMF_SPEC.txt）・開発規約（CONVENTIONS.md）・変更履歴
 debug/          エミュレータなしの検証Python一式（debug/README.md参照）
-tools/          ビルド前に使う生成・変換スクリプト（CHR・周期表・乱数表・.dbg→.mlb変換）
+tools/          ビルド前に使う生成・変換スクリプト（CHR・周期表・DTMF表・乱数表・.dbg→.mlb変換）
 build/          ビルド成果物（Makefileが生成）
 ```
 
@@ -88,10 +89,13 @@ build/          ビルド成果物（Makefileが生成）
 | `snd_1ch.s` / `snd_2ch.s` | BGM Pulse1 / Pulse2 の演奏エンジン（要素2） |
 | `sfx.s` | 効果音エンジン（Pulse2を借りる。要素2） |
 | `noise_sfx.s` | ノイズ効果音エンジン（APU Noise。種別番号で鳴らす） |
+| `dtmf.s` | DTMF信号エンジン（Pulse1・Pulse2を借りる。譜面エンジンとは独立。要素2） |
+| `dtmf_data.s` | サンプルDTMFの譜面（要素2） |
+| `dtmf_table.s` | DTMFのキー配置と周波数ごとのPulseタイマ値の表（生成物。要素2） |
 | `bgm_data.s` / `sfx_data.s` | サンプルBGMと効果音の譜面・テンポ（要素2） |
 | `period_table.s` | ノート番号→APU周期の表（生成物。要素2） |
 | `constants.inc` | ハードウェア・エンジンの定数と設定の入口 |
-| `config.inc` | 調整用の数値（画面配置・サンプル設定・音量・VRAMキューの上限） |
+| `config.inc` | 調整用の数値（画面配置・サンプル設定・音量・DTMFの音量と長さ・VRAMキューの上限） |
 | `ram.inc` / `ram.s` | RAM変数の宣言（説明）と実体（確保） |
 | `rng.s` / `rng_table.s` | 乱数生成とテーブル |
 | `math.s` | 純関数（絶対差・方向バイト復号） |
@@ -288,6 +292,39 @@ SFX記述子は優先度を持ち、再生中のSFXより弱い要求は捨て�
 ノート番号からPulseの周期への変換は `period_table.s`（生成物）が持つ。
 `tools/gen_period_table.py` で再生成でき、再生成結果は同梱ファイルと一致する
 （低音側は11bitの上限2047にクランプ済み）。
+
+### DTMF
+
+3つの譜面エンジンとは別に、DTMF信号（電話のプッシュ音）を鳴らす `dtmf.s` がある。
+ノイズ効果音と同じく、譜面エンジンとは独立した別経路である。
+1つのキーは、低群の1周波数と高群の1周波数を同時に鳴らして表す。
+低群をPulse1、高群をPulse2が鳴らす。
+
+譜面はDTMF専用の文字列である（`doc/DTMF_SPEC.txt`）。キーは `0`〜`9`・`*`・`#`・
+`A`〜`D`（大文字のみ）、`,` は休止、`$00` は終端である。BGM・効果音の譜面とは
+文字の意味を共有しない。
+
+| 項目 | 場所 |
+|---|---|
+| キー配置と周波数ごとのPulseタイマ値（別表） | `dtmf_table.s`（生成物。`tools/gen_dtmf_table.py` で再生成） |
+| 音量・音の長さ・キーの間隔・休止の長さ | `config.inc` |
+| サンプルの譜面（全16キー） | `dtmf_data.s` |
+
+呼び出しは、DTMF記述子（タイトルと譜面の4byte）のアドレスを A=下位byte / Y=上位byte で
+渡して `sound_play_dtmf` を呼ぶ（`state_title.s` のAボタン処理が例）。停止は
+`sound_stop_dtmf`である。記述子の形式は `sound.s` の先頭に書いてある。
+
+DTMFの再生中は、`sound_update` がBGM 1ch・BGM 2ch・SFXの発音をすべて抑止する。
+各エンジンは譜面を進め続けるため、DTMFが終わると次の音符から再開する。
+キーの周波数は、タイマ値の丸めにより規格値からずれるが、全キーで±1.5%以内に収まる。
+`debug/verify_dtmf_table.py` が、表を計算式と規格値から独立に再計算して照合する。
+
+制限:
+
+- DTMFが終わった直後、BGMが接続（タイ）で同じ音を続けている場合、その音は
+  次の音符まで無音のままになる。抑止の解除後に、タイ中の音を書き直す処理はない。
+- ノイズ効果音は抑止しない。DTMFの再生中にノイズ効果音を鳴らすと、DTMFの音に混ざる。
+- DTMFの再生中に受け付けたBGM・SFXの要求は、譜面が進むだけで鳴らない。
 
 ## 要素6: ヘッダー・ベクター・ROMサイズ固定
 

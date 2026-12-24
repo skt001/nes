@@ -19,8 +19,8 @@
 .import rng_init
 .import draw_string
 .import build_oam
-.import sound_play_bgm
-.import sample_bgm_desc
+.import sound_play_bgm, sound_play_dtmf
+.import sample_bgm_desc, dtmf_sample_desc
 .import common_init, common_close
 .import state_game_enter, state_game_loop
 
@@ -37,6 +37,9 @@ str_title2:
 
 str_title3:
     .byte "ASCII CHR TEMPLATE", 0
+
+str_title4:
+    .byte "A DTMF", 0
 
 .segment "CODE"
 
@@ -64,6 +67,14 @@ str_title3:
     sta ptr0+1
     lda #>(BG_NT_ADDR + 12*32 + 10)
     ldy #<(BG_NT_ADDR + 12*32 + 10)
+    jsr draw_string
+
+    lda #<str_title4
+    sta ptr0
+    lda #>str_title4
+    sta ptr0+1
+    lda #>(BG_NT_ADDR + 14*32 + 13)
+    ldy #<(BG_NT_ADDR + 14*32 + 13)
     jsr draw_string
 
     lda #<str_title3
@@ -104,13 +115,19 @@ str_title3:
 
     lda pad1_pressed
     and #BTN_START
-    beq @chkSelect
+    beq @chkA
     lda frame_counter       ; START押下タイミングで乱数を初期化
     jsr rng_init
     jsr state_game_enter
     jsr common_close
     jmp state_game_loop
-@chkSelect:
+@chkA:
+    lda pad1_pressed
+    and #BTN_A
+    beq @done
+    lda #<dtmf_sample_desc
+    ldy #>dtmf_sample_desc
+    jsr sound_play_dtmf
 @done:
     jsr common_close
     jmp @frame
