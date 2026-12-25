@@ -19,8 +19,8 @@
 .import rng_init
 .import draw_string
 .import build_oam
-.import sound_play_bgm, sound_play_dtmf
-.import sample_bgm_desc, dtmf_sample_desc
+.import sound_play_bgm, sound_play_dtmf, sound_play_morse
+.import sample_bgm_desc, dtmf_sample_desc, morse_sample_desc
 .import common_init, common_close
 .import state_game_enter, state_game_loop
 
@@ -39,7 +39,7 @@ str_title3:
     .byte "ASCII CHR TEMPLATE", 0
 
 str_title4:
-    .byte "A DTMF", 0
+    .byte "A DTMF  B MORSE", 0
 
 .segment "CODE"
 
@@ -73,8 +73,8 @@ str_title4:
     sta ptr0
     lda #>str_title4
     sta ptr0+1
-    lda #>(BG_NT_ADDR + 14*32 + 13)
-    ldy #<(BG_NT_ADDR + 14*32 + 13)
+    lda #>(BG_NT_ADDR + 14*32 + 8)
+    ldy #<(BG_NT_ADDR + 14*32 + 8)
     jsr draw_string
 
     lda #<str_title3
@@ -124,10 +124,18 @@ str_title4:
 @chkA:
     lda pad1_pressed
     and #BTN_A
-    beq @done
+    beq @chkB
     lda #<dtmf_sample_desc
     ldy #>dtmf_sample_desc
     jsr sound_play_dtmf
+    jmp @done
+@chkB:
+    lda pad1_pressed
+    and #BTN_B
+    beq @done
+    lda #<morse_sample_desc
+    ldy #>morse_sample_desc
+    jsr sound_play_morse
 @done:
     jsr common_close
     jmp @frame

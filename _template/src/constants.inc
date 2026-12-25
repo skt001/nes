@@ -51,7 +51,7 @@ SYNC_FLAGS_INIT = (SYNC_NMIREADY | SYNC_CPUDONE)
 SYNC_FLAGS_NMI_DONE = (SYNC_NMIREADY | SYNC_CPUREADY)
 
 ; ---- APUレジスタ ----
-; SND1_*=Pulse1(BGM 1chとDTMF低群が共有)、SND2_*=Pulse2(BGM 2ch・SFX・DTMF高群が共有)
+; SND1_*=Pulse1(BGM 1chとDTMF低群が共有)、SND2_*=Pulse2(BGM 2ch・SFX・DTMF高群・モールスが共有)
 SND1_CTRL = $4000
 SND1_LO   = $4002
 SND1_HI   = $4003
@@ -91,6 +91,14 @@ DTMF_CTRL_BASE = DTMF_DUTY | SND_FLAG_HALT | SND_FLAG_CVOL
 DTMF_CTRL_MUTE = DTMF_CTRL_BASE
 DTMF_TERM = 0         ; 譜面の終端(エンジンは停止する)
 DTMF_REST = ','       ; 休止記号(無音で DTMF_REST_FRAMES フレーム待つ)
+
+; ---- モールス (morse.s、doc/MORSE_SPEC.txt) ----
+; Pulse2を50%dutyで鳴らす。DTMFと同じく、偶数次の高調波が出ない波形。
+MORSE_DUTY      = SND_DUTY_50
+MORSE_CTRL_BASE = MORSE_DUTY | SND_FLAG_HALT | SND_FLAG_CVOL
+MORSE_CTRL_MUTE = MORSE_CTRL_BASE
+MORSE_TERM = 0        ; 譜面の終端(エンジンは停止する)
+MORSE_SPACE = ' '     ; 単語の区切り(無音で単位長4つ分待つ)
 
 ; $4015: Pulse1・Pulse2・Noise を有効化する。
 SND_ENABLE_MASK = %00001011

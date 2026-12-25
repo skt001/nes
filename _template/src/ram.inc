@@ -81,15 +81,32 @@
 .importzp dtmf_active       ; 0以外の間、動作中(Pulse1とPulse2を使っている)。0ならupdateは何もしない
 .importzp dtmf_sounding     ; 1=音を鳴らしている区間、0=無音の区間(間隔・休止・次の文字の読み取り待ち)
 
+; ---- サウンドエンジン: モールス(morse.s) ----
+.importzp morse_play_ptr_lo  ; morse_play専用: 引数(ポインタ下位byte)の保持
+.importzp morse_ptr          ; +0/+1 - 再生中の譜面への16bitポインタ
+.importzp morse_pos          ; 譜面内の現在の読み取り位置(morse_ptr+1が指すページ内のオフセット)
+.importzp morse_tick         ; 現在の区間(音・符号間・文字間・単語間)の残りフレーム数
+.importzp morse_suppress     ; 0以外の間、譜面は進めるがAPUレジスタへ書かない
+.importzp morse_active       ; 0以外の間、動作中(Pulse2を使っている)。0ならupdateは何もしない
+.importzp morse_sounding     ; 1=音を鳴らしている区間、0=無音の区間
+.importzp morse_code         ; 再生中の文字の符号(左シフトで先頭から取り出す。morse.sの表参照)
+.importzp morse_count        ; 再生中の文字で、まだ鳴らしていない符号の要素数
+
 ; ---- サウンド窓口(sound.s) ----
 .importzp bgm_title_ptr    ; +0/+1 - 再生中BGMのタイトル文字列へのポインタ
 .importzp sfx_title_ptr    ; +0/+1 - 再生中SFXのタイトル文字列へのポインタ
 .importzp dtmf_title_ptr   ; +0/+1 - 再生中DTMFのタイトル文字列へのポインタ
+.importzp morse_title_ptr  ; +0/+1 - 再生中モールスのタイトル文字列へのポインタ
 .importzp sfx_priority     ; 再生中SFXの優先度(大きいほど強い。停止中は0)
 .importzp noise_timer      ; ノイズ効果音の残りフレーム数(noise_sfx.s)
 .importzp noise_type       ; 再生中ノイズの種別=優先度(停止中は0)
 .importzp sound_desc_ptr   ; sound_play_*専用: 譜面記述子へのポインタ(+0/+1)
 .importzp sound_score_lo   ; sound_play_*専用: 譜面アドレス下位byteの保持
+
+; ---- 数値変換(num.s) ----
+.importzp num_value_lo  ; num_*専用: 変換する値の下位byte
+.importzp num_value_hi  ; num_*専用: 変換する値の上位byte
+.importzp num_digit     ; num_dec_core専用: 現在の位の数字
 
 ; ---- math.s / vram_queue.s ----
 .importzp abs_diff_b       ; abs_diff専用: 引数(減数)
@@ -114,3 +131,4 @@
 .import vram_queue_hi      ; キュー本体: PPUアドレス上位byteの列
 .import vram_queue_lo      ; キュー本体: PPUアドレス下位byteの列
 .import vram_queue_tile    ; キュー本体: タイルの列
+.import num_buf             ; num_*の変換結果(最大5文字+0終端の6byte)

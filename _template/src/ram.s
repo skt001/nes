@@ -106,17 +106,38 @@ dtmf_active:      .res 1
 dtmf_sounding:    .res 1
 .exportzp dtmf_play_ptr_lo, dtmf_ptr, dtmf_pos, dtmf_tick, dtmf_active, dtmf_sounding
 
+; ---- サウンドエンジン: モールス(morse.s) ----
+morse_play_ptr_lo: .res 1
+morse_ptr:         .res 2
+morse_pos:         .res 1
+morse_tick:        .res 1
+morse_suppress:    .res 1
+morse_active:      .res 1
+morse_sounding:    .res 1
+morse_code:        .res 1
+morse_count:       .res 1
+.exportzp morse_play_ptr_lo, morse_ptr, morse_pos, morse_tick, morse_suppress
+.exportzp morse_active, morse_sounding, morse_code, morse_count
+
 ; ---- サウンド窓口(sound.s) ----
-bgm_title_ptr:  .res 2
-sfx_title_ptr:  .res 2
-dtmf_title_ptr: .res 2
+bgm_title_ptr:   .res 2
+sfx_title_ptr:   .res 2
+dtmf_title_ptr:  .res 2
+morse_title_ptr: .res 2
 sfx_priority:   .res 1
 noise_timer:    .res 1
 noise_type:     .res 1
 sound_desc_ptr: .res 2
 sound_score_lo: .res 1
-.exportzp bgm_title_ptr, sfx_title_ptr, dtmf_title_ptr, sfx_priority, sound_desc_ptr, sound_score_lo
+.exportzp bgm_title_ptr, sfx_title_ptr, dtmf_title_ptr, morse_title_ptr
+.exportzp sfx_priority, sound_desc_ptr, sound_score_lo
 .exportzp noise_timer, noise_type
+
+; ---- 数値変換(num.s) ----
+num_value_lo: .res 1
+num_value_hi: .res 1
+num_digit:    .res 1
+.exportzp num_value_lo, num_value_hi, num_digit
 
 ; ---- math.s / vram_queue.s ----
 abs_diff_b: .res 1
@@ -150,4 +171,6 @@ OAM_BUF: .res 256
 vram_queue_hi:   .res VRAM_QUEUE_MAX
 vram_queue_lo:   .res VRAM_QUEUE_MAX
 vram_queue_tile: .res VRAM_QUEUE_MAX
+num_buf: .res 6
 .export vram_queue_hi, vram_queue_lo, vram_queue_tile
+.export num_buf
