@@ -69,7 +69,7 @@
 .importzp sfx_tick         ; 次の音まで残りフレーム数
 .importzp sfx_note_ticks   ; 1音あたりのフレーム数(呼び出し側が譜面と同時に設定する可変テンポ)
 .importzp sfx_suppress     ; 0以外の間、譜面は進めるがAPUレジスタへ書かない
-.importzp sfx_active       ; 0以外の間、動作中(譜面を処理する)。0ならupdateは何もしない(SFXがPulse2を使っている間)
+.importzp sfx_active       ; 0以外の間、動作中(譜面を処理する)。0ならupdateは何もしない
 .importzp sfx_connected    ; 1=接続状態が有効(STX以降ETXまで)、0=無効
 .importzp sfx_prev_note    ; 接続状態での直前の音(0=未定義。どの音も0にはならない)
 
@@ -100,6 +100,9 @@
 .importzp sfx_priority     ; 再生中SFXの優先度(大きいほど強い。停止中は0)
 .importzp noise_timer      ; ノイズ効果音の残りフレーム数(noise_sfx.s)
 .importzp noise_type       ; 再生中ノイズの種別=優先度(停止中は0)
+.importzp noise_volume     ; ノイズ効果音の現在の音量(noise_sfx.s専用)
+.importzp noise_volume_init ; ノイズ効果音の初期音量。減衰の配分に使う(noise_sfx.s専用)
+.importzp noise_fade_acc   ; ノイズ減衰の誤差蓄積(noise_sfx.s専用)
 .importzp sound_desc_ptr   ; sound_play_*専用: 譜面記述子へのポインタ(+0/+1)
 .importzp sound_score_lo   ; sound_play_*専用: 譜面アドレス下位byteの保持
 
@@ -114,6 +117,8 @@
 .importzp vram_queue_put_hi ; vram_queue_put引数: PPUアドレス上位byte
 .importzp vram_queue_put_lo ; vram_queue_put引数: PPUアドレス下位byte
 .importzp vram_queue_put_tile ; vram_queue_put引数: 書くタイル
+
+; ---- サンプル(state_game.s) ----
 .importzp vram_queue_calc_row ; サンプル(state_game.s)専用: 行の計算
 .importzp vram_queue_calc_col ; サンプル(state_game.s)専用: 列の計算
 

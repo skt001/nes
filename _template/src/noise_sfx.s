@@ -22,7 +22,8 @@
 
 .segment "RODATA"
 
-; 種別ごとの持続フレーム数・音量・周波数 (添字は種別-1)
+; 種別ごとの持続フレーム数・初期音量・周波数 (添字は種別-1)
+; 音量は初期音量から持続フレーム数かけて直線的に0まで減衰する。
 noise_duration_tbl: .byte 3, 10, 22, 36
 noise_volume_tbl:   .byte 6, 10, 15, 15
 noise_freq_tbl:     .byte $04, $08, $0C, $0E
@@ -34,7 +35,10 @@ noise_freq_tbl:     .byte $04, $08, $0C, $0E
     lda #0
     sta noise_timer
     sta noise_type
-    lda #%00110000          ; length halt + cvol + vol=0
+    sta noise_volume
+    sta noise_volume_init
+    sta noise_fade_acc
+    lda #(SND_FLAG_HALT | SND_FLAG_CVOL)  ; vol=0
     sta NOISE_CTRL
     rts
 .endproc
@@ -59,7 +63,12 @@ noise_freq_tbl:     .byte $04, $08, $0C, $0E
     lda noise_duration_tbl,x
     sta noise_timer
     lda noise_volume_tbl,x
-    ora #%00110000
+    sta noise_volume
+    sta noise_volume_init
+    lda #0
+    sta noise_fade_acc
+    lda noise_volume
+    ora #(SND_FLAG_HALT | SND_FLAG_CVOL)
     sta NOISE_CTRL
     lda noise_freq_tbl,x
     sta NOISE_FREQ
@@ -70,28 +79,45 @@ noise_freq_tbl:     .byte $04, $08, $0C, $0E
 .endproc
 
 ; 毎フレーム NMI から呼ぶ (音量をフェードアウト)
-; 破壊: A
+; 減衰は初期音量を持続フレーム数へ均等に配分する直線減衰である。
+; 毎フレーム誤差蓄積へ初期音量を足し、持続フレーム数を超えた分だけ
+; 音量を1ずつ下げる(Bresenham方式)。初期音量と持続がどんな組でも、
+; 終了フレームでちょうど0へ届き、途中で急落しない。
+; 破壊: A, X
 .proc noise_update
     lda noise_timer
     beq @done
     dec noise_timer
     beq @mute
 
-    ; noise_timer を 0..15 にクランプして音量フェード
-    lda noise_timer
-    lsr a
-    cmp #15
-    bcc @volOk
-    lda #15
+    ldx noise_type
+    dex
+    lda noise_fade_acc
+    clc
+    adc noise_volume_init
+@fade:
+    cmp noise_duration_tbl,x
+    bcc @fadeDone
+    sec
+    sbc noise_duration_tbl,x
+    dec noise_volume
+    jmp @fade
+@fadeDone:
+    sta noise_fade_acc
+    lda noise_volume
+    bpl @volOk
+    lda #0                  ; 念のため下限で止める
+    sta noise_volume
 @volOk:
-    ora #%00110000
+    ora #(SND_FLAG_HALT | SND_FLAG_CVOL)
     sta NOISE_CTRL
     rts
 
 @mute:
     lda #0
     sta noise_type
-    lda #%00110000
+    sta noise_volume
+    lda #(SND_FLAG_HALT | SND_FLAG_CVOL)
     sta NOISE_CTRL
 @done:
     rts

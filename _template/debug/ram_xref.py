@@ -68,12 +68,12 @@ def load(src):
         if m:
             names = [n.strip() for n in m.group(1).split(",")]
             for n in names:
-                decl[n] = (m.group(2) or "").strip() if len(names) == 1 else ""
+                decl[n] = (m.group(2) or "").strip()
     procs = {}
     refs = {n: [] for n in defs}          # name -> [(file, line_no, 'r'/'w'/'rw')]
     names_re = re.compile(r"[A-Za-z_]\w*")
-    for path in sorted(src.glob("*.s")):
-        if path.name == "ram.s":
+    for path in sorted(list(src.glob("*.s")) + list(src.glob("*.inc"))):
+        if path.name in ("ram.s", "ram.inc"):
             continue
         for no, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             code = strip_comment(raw)

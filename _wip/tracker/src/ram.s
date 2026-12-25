@@ -135,6 +135,7 @@ trk_play: .res 1 ; 演奏中フラグ
 trk_tick: .res 1 ; 次のステップまでの残りフレーム数
 trk_repeat_lr: .res 1 ; 左右キーのリピートタイマ
 trk_draw_row: .res 1 ; 譜面描画中の行番号
+trk_draw_col: .res 1 ; draw_at専用、描画先の列番号
 trk_cell_tile: .res 1 ; 画面更新するセルの文字
 trk_prev_step: .res 1 ; 前回の編集ステップ (画面更新用)
 trk_repeat_a: .res 1 ; Aボタンのリピートタイマ
@@ -143,7 +144,7 @@ trk_digit_h: .res 1 ; テンポ表示の百の位
 trk_digit_t: .res 1 ; テンポ表示の十の位
 trk_digit_o: .res 1 ; テンポ表示の一の位
 trk_preview: .res 1 ; プレビュー音の再生中フラグ
-.exportzp trk_ch, trk_key, trk_step, trk_tempo, trk_play, trk_tick, trk_repeat_lr, trk_draw_row, trk_cell_tile, trk_prev_step, trk_repeat_a, trk_preview, trk_repeat_b, trk_digit_h, trk_digit_t, trk_digit_o
+.exportzp trk_ch, trk_key, trk_step, trk_tempo, trk_play, trk_tick, trk_repeat_lr, trk_draw_row, trk_draw_col, trk_cell_tile, trk_prev_step, trk_repeat_a, trk_preview, trk_repeat_b, trk_digit_h, trk_digit_t, trk_digit_o
 .segment "BSS"
 trk_seq: .res 96
 .export trk_seq

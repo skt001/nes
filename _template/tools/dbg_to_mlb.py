@@ -14,21 +14,35 @@ dbg_to_mlb.py - cc65/ld65 の .dbg (--dbgfile) から Mesen 用の .mlb
 .dbgの `type=equ` シンボルは、実際のメモリアドレスを指すもの
 (ram.inc由来のRAM変数)と、単なる数値定数(BTN_A や STATE_TITLE 等)が
 区別なく混在しているため、後者を誤ってアドレスラベル化しないよう、
-RAM変数は ram.inc を直接読み取って抽出する。ハードウェアレジスタは
+RAM変数もコード/データ側のラベルも、`type=lab` シンボルを
+セグメント名で振り分けて .dbg から抽出する(CODE/RODATA は P、
+ZEROPAGE/OAM_BUF_SEG/BSS は R)。ハードウェアレジスタは
 本プロジェクトで使用する分を明示的に列挙する。
-コード/データ側のラベル(`type=lab`)は .dbg からそのまま抽出する。
 """
 
-import re
 import sys
 from pathlib import Path
 
 
+SEG_TYPES = {"CODE": "P", "RODATA": "P",
+             "ZEROPAGE": "R", "OAM_BUF_SEG": "R", "BSS": "R"}
+
+
 def parse_dbg(dbg_path):
-    """.dbg を読み、(name, val, seg) のラベル一覧を返す(type=labのみ)。"""
+    """.dbg を読み、(セグメントID→名前, [(name, val, seg)]) を返す。"""
+    segments = {}
     labels = []
     with open(dbg_path, encoding="utf-8") as f:
         for line in f:
+            if line.startswith("seg\t"):
+                fields = {}
+                for part in line.strip().split("\t", 1)[1].split(","):
+                    if "=" in part:
+                        k, v = part.split("=", 1)
+                        fields[k] = v
+                if "id" in fields and "name" in fields:
+                    segments[int(fields["id"])] = fields["name"].strip('"')
+                continue
             if not line.startswith("sym\t"):
                 continue
             rest = line.strip().split("\t", 1)[1]
@@ -45,7 +59,7 @@ def parse_dbg(dbg_path):
             val = int(fields["val"], 16)
             seg = int(fields["seg"])
             labels.append((name, val, seg))
-    return labels
+    return segments, labels
 
 
 def qualify_locals(labels):
@@ -81,33 +95,24 @@ def qualify_locals(labels):
     return result
 
 
-def parse_ram_inc(path):
-    """ram.inc から 'name = $hex' 形式の行を抽出する。"""
-    entries = []
-    pat = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(\$[0-9A-Fa-f]+|\d+)\s*$")
-    with open(path, encoding="utf-8") as f:
-        for raw in f:
-            code = raw.split(";", 1)[0].strip()
-            if not code:
-                continue
-            m = pat.match(code)
-            if not m:
-                continue
-            name, valtok = m.group(1), m.group(2)
-            val = int(valtok[1:], 16) if valtok.startswith("$") else int(valtok)
-            entries.append((name, val))
-    return entries
-
-
 HARDWARE_REGS = [
     ("PPUCTRL", 0x2000), ("PPUMASK", 0x2001), ("PPUSTATUS", 0x2002),
     ("OAMADDR", 0x2003), ("OAMDATA", 0x2004), ("PPUSCROLL", 0x2005),
-    ("PPUADDR", 0x2006), ("PPUDATA", 0x2007), ("OAMDMA", 0x4014),
+    ("PPUADDR", 0x2006), ("PPUDATA", 0x2007),
+    ("SND1_CTRL", 0x4000), ("SND1_SWEEP", 0x4001),
+    ("SND1_LO", 0x4002), ("SND1_HI", 0x4003),
+    ("SND2_CTRL", 0x4004), ("SND2_SWEEP", 0x4005),
+    ("SND2_LO", 0x4006), ("SND2_HI", 0x4007),
+    ("TRI_CTRL", 0x4008), ("TRI_LO", 0x400A), ("TRI_HI", 0x400B),
+    ("NOISE_CTRL", 0x400C), ("NOISE_FREQ", 0x400E), ("NOISE_LEN", 0x400F),
+    ("DMC_CTRL", 0x4010), ("DMC_LOAD", 0x4011),
+    ("DMC_ADDR", 0x4012), ("DMC_LEN", 0x4013),
+    ("OAMDMA", 0x4014), ("SND_STATUS", 0x4015),
     ("JOYPAD1", 0x4016), ("JOYPAD2", 0x4017),
 ]
 
 
-def build_mlb(dbg_path, ram_inc_path):
+def build_mlb(dbg_path):
     seen = {}
     lines = []
 
@@ -122,20 +127,19 @@ def build_mlb(dbg_path, ram_inc_path):
         seen[key] = (mtype, addr)
         lines.append(f"{mtype}:{addr:X}:{key}")
 
-    for name, val in parse_ram_inc(ram_inc_path):
-        add("R", val, name)
-
     for name, val in HARDWARE_REGS:
         add("G", val, name)
 
-    raw_labels = parse_dbg(dbg_path)
+    segments, raw_labels = parse_dbg(dbg_path)
     qualified = qualify_locals(raw_labels)
     for name, val, seg in qualified:
-        if seg not in (0, 1):     # CODE / RODATA 以外は対象外
-            continue
-        if val < 0x8000:
-            continue
-        add("P", val - 0x8000, name)
+        mtype = SEG_TYPES.get(segments.get(seg, ""))
+        if mtype == "P":
+            if val < 0x8000:
+                continue
+            add("P", val - 0x8000, name)
+        elif mtype == "R":
+            add("R", val, name)
 
     return lines
 
@@ -147,9 +151,8 @@ def main():
 
     dbg_path = Path(sys.argv[1])
     out_path = Path(sys.argv[2])
-    ram_inc_path = dbg_path.resolve().parent.parent / "src" / "ram.inc"
 
-    lines = build_mlb(dbg_path, ram_inc_path)
+    lines = build_mlb(dbg_path)
     out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"wrote {len(lines)} labels to {out_path}")
 

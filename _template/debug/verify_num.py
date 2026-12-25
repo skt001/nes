@@ -7,11 +7,11 @@
 実行し、RAM上の結果を期待値と照合する。製品コードには検証専用の
 表示や分岐を残さない。
 
-nes_sim.c は ../_wip/dungeon/debug/nes_sim.c を使う。
+nes_sim.c は同じ debug/ に同梱のものを使う。ca65/ld65 は PATH、
+なければ ~/.local/bin を探す。
 実行はプロジェクトルートで: python3 debug/verify_num.py
 """
 
-import os
 import re
 import shutil
 import subprocess
@@ -20,7 +20,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-NES_SIM_C = ROOT.parent / "_wip" / "dungeon" / "debug" / "nes_sim.c"
+NES_SIM_C = ROOT / "debug" / "nes_sim.c"
 SLOT = 6  # num_buf の大きさ(最大5文字+0終端)
 
 # (手続き, 値, 期待する文字列)

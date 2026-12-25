@@ -1,7 +1,8 @@
+NAME      = template
 SRC_DIR   = src
 BUILD_DIR = build
 CFG       = nrom256.cfg
-TARGET    = $(BUILD_DIR)/template.nes
+TARGET    = $(BUILD_DIR)/$(NAME).nes
 MESEN     = Mesen.exe
 
 SOURCES = $(wildcard $(SRC_DIR)/*.s)
@@ -12,7 +13,7 @@ CA65 = ca65
 LD65 = ld65
 CA65FLAGS = -I $(SRC_DIR) -g
 
-all: $(TARGET) $(BUILD_DIR)/template.mlb
+all: $(TARGET) $(BUILD_DIR)/$(NAME).mlb
 
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
@@ -24,12 +25,12 @@ $(BUILD_DIR)/%.o: $(SRC_DIR)/%.s | $(BUILD_DIR)
 
 $(TARGET): $(OBJECTS) $(CFG)
 	$(LD65) -C $(CFG) -o $(TARGET) $(OBJECTS) \
-		-m $(BUILD_DIR)/template.map -vm \
-		--dbgfile $(BUILD_DIR)/template.dbg \
-		-Ln $(BUILD_DIR)/template.vice.lbl
+		-m $(BUILD_DIR)/$(NAME).map -vm \
+		--dbgfile $(BUILD_DIR)/$(NAME).dbg \
+		-Ln $(BUILD_DIR)/$(NAME).vice.lbl
 
-$(BUILD_DIR)/template.mlb: $(TARGET)
-	python3 tools/dbg_to_mlb.py $(BUILD_DIR)/template.dbg $(BUILD_DIR)/template.mlb
+$(BUILD_DIR)/$(NAME).mlb: $(TARGET)
+	python3 tools/dbg_to_mlb.py $(BUILD_DIR)/$(NAME).dbg $(BUILD_DIR)/$(NAME).mlb
 
 run: $(TARGET)
 	$(MESEN) $(TARGET)
@@ -38,6 +39,6 @@ clean:
 	rm -rf $(BUILD_DIR) && find . -name "*:Zone.Identifier" -type f -delete -print
 
 verify: $(TARGET)
-	python3 debug/verify_rom.py $(TARGET) --map $(BUILD_DIR)/template.map
+	python3 debug/verify_rom.py $(TARGET) --map $(BUILD_DIR)/$(NAME).map
 
 .PHONY: all clean run verify

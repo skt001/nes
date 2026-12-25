@@ -65,7 +65,7 @@ ch_attr_tbl:
 .proc draw_at
     sta trk_draw_row
     tya
-    sta vram_queue_put_lo
+    sta trk_draw_col
     lda trk_draw_row
     and #7
     asl a
@@ -74,7 +74,7 @@ ch_attr_tbl:
     asl a
     asl a
     clc
-    adc vram_queue_put_lo
+    adc trk_draw_col
     tay
     lda trk_draw_row
     lsr a

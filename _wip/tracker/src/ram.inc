@@ -95,5 +95,6 @@
 .import vram_queue_lo      ; キュー本体: PPUアドレス下位byteの列
 .import vram_queue_tile    ; キュー本体: タイルの列
 
-.importzp trk_ch, trk_key, trk_step, trk_tempo, trk_play, trk_tick, trk_repeat_lr, trk_draw_row, trk_cell_tile, trk_prev_step, trk_repeat_a, trk_preview, trk_repeat_b, trk_digit_h, trk_digit_t, trk_digit_o
+.importzp trk_ch, trk_key, trk_step, trk_tempo, trk_play, trk_tick, trk_repeat_lr, trk_draw_row, trk_draw_col, trk_cell_tile, trk_prev_step, trk_repeat_a, trk_preview, trk_repeat_b, trk_digit_h, trk_digit_t, trk_digit_o
+; trk_draw_col: draw_at専用、描画先の列番号
 .import trk_seq

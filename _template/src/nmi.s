@@ -68,10 +68,10 @@
 
     inc frame_counter
 
+    jsr ppu_scroll_reset       ; 最後のPPU操作としてスクロールを戻す
+
     lda #SYNC_FLAGS_NMI_DONE
     sta sync_flags
-
-    jsr ppu_scroll_reset       ; 最後のPPU操作としてスクロールを戻す
 
     pla
     tay

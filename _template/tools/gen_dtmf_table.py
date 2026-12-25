@@ -48,6 +48,7 @@ def main():
     lines.append(".export dtmf_key_char, dtmf_row_timer, dtmf_col_timer")
     lines.append("")
     lines.append(".segment \"RODATA\"")
+    lines.append("")
     lines.append("; キーの文字。添字は 行*4+列。")
     lines.append("dtmf_key_char:")
     lines.append(f"    .byte \"{KEY_CHARS}\"")

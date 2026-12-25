@@ -7,6 +7,7 @@
 ;   - ppu_wait_vblank_start: 次のvblank開始へ同期する
 ;   - ppu_oam_dma: シャドウOAMをPPUのOAMへ転送する
 ;   - clear_nametable: ネームテーブル1ページを空白で埋める
+;   - ppu_write_attr_table: 属性テーブル64byteを書き込む
 ;
 ; 背景は $2000 側1ページを固定スクロール(0,0)で使う。
 ; ============================================================
@@ -21,11 +22,17 @@
 .export ppu_wait_vblank_start
 .export ppu_oam_dma
 .export clear_nametable
+.export ppu_write_attr_table
 
 .segment "RODATA"
-    ; 全パレットを黒+白×3に統一。CHR-ROMのASCIIフォントは1bpp
-    ; (bitplane1が常に0)のため、実際に描画に使われるのは各組の
-    ; エントリ0(背景色相当)とエントリ1(文字/絵柄の色)のみである。
+    ; 全パレットを黒+白×3に統一。同梱 ascii.chr の印字可能ASCII
+    ; ($20-$7E)は plane0 == plane1 で画素値は0と3だけのため、
+    ; 前景色は各組のエントリ3、背景はエントリ0である。
+    ; エントリ1〜3を同色で埋めておくと、tools/gen_ascii_chr.py の
+    ; 再生成品(plane1=0、画素値1)でも同じ色で描かれる。
+    ; カラー化の例(shooter基準): エントリ0=背景、エントリ1〜3=同色の
+    ; 前景色として、BG0=白 / BG1=暗青 / BG2=シアン / BG3=オレンジ、
+    ; SPR0=アイスシアン / SPR1=黄 / SPR2=赤 / SPR3=緑。
     ; ($0F=黒、$30=白)
 palette_data:
     .byte $0F,$30,$30,$30
@@ -174,5 +181,26 @@ palette_data:
     sta PPUDATA
     dex
     bne @attr
+    rts
+.endproc
+
+; 属性テーブル(BG_ATTR_ADDRから64byte)を書き込む。色分けは
+; 2x2タイル単位で、1byteが4象限分のパレット番号(各2bit)を持つ。
+; 呼び出し側で ppu_rendering_off 済みであること。
+; in: ptr0/ptr0+1 = 64byteの属性データへのポインタ
+; 破壊: A, Y
+.proc ppu_write_attr_table
+    lda PPUSTATUS       ; アドレスラッチをリセット
+    lda #>BG_ATTR_ADDR
+    sta PPUADDR
+    lda #<BG_ATTR_ADDR
+    sta PPUADDR
+    ldy #0
+@loop:
+    lda (ptr0),y
+    sta PPUDATA
+    iny
+    cpy #64
+    bne @loop
     rts
 .endproc

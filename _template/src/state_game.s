@@ -161,7 +161,7 @@ str_game3:
 @chkB:
     lda pad1_pressed
     and #BTN_B
-    beq @scroll
+    beq @draw
     ; サンプル: 自機の位置の背景タイルへ '*' をキュー経由で書く
     lda sample_y
     lsr a
@@ -193,7 +193,6 @@ str_game3:
     lda #'*'
     sta vram_queue_put_tile
     jsr vram_queue_put
-@scroll:
 @draw:
     jsr build_oam
     jsr common_close

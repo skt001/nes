@@ -72,7 +72,7 @@ def load_map_labels(map_path: Path):
 
 
 def load_lbl_labels(lbl_path: Path):
-    """`-Ln`(VICE形式ラベル、Makefileでbuild/template.vice.lblとして出力)から
+    """`-Ln`(VICE形式ラベル、Makefileでbuild/<name>.vice.lblとして出力)から
     ラベルを読む。ローカルラベルも含め全シンボルが載るため、--symbolでの
     任意テーブル参照にはこちらを使う。形式: `al 0089F8 .glyph_lut`"""
     labels = {}
@@ -329,7 +329,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("rom", type=Path, help=".nesファイルのパス")
     ap.add_argument("--map", type=Path, help="対応する.mapファイル(NMI/RESET/IRQベクタの突き合わせに使用)")
-    ap.add_argument("--lbl", type=Path, help="対応する.vice.lblファイル(既定: --mapと同じ場所のtemplate.vice.lbl。--symbolに使用)")
+    ap.add_argument("--lbl", type=Path, help="対応する.vice.lblファイル(既定: --mapと同じ場所の<name>.vice.lbl。--symbolに使用)")
     ap.add_argument("--symbol", action="append", default=[], help="ROMから実バイトを取り出したいシンボル名(複数指定可)")
     ap.add_argument("--symbol-len", type=int, default=16, help="--symbolで取り出すバイト数(既定16)")
     args = ap.parse_args()
@@ -368,9 +368,9 @@ def main():
                 print(f"  !! {vec_name}(${addr:04X}) がラベル '{label_name}'(${label_addr:04X}) と不一致")
 
     if args.symbol:
-        lbl_path = args.lbl or (args.map.parent / "template.vice.lbl" if args.map else None)
+        lbl_path = args.lbl or (args.map.with_suffix(".vice.lbl") if args.map else None)
         if lbl_path is None or not lbl_path.exists():
-            print("  !! --symbolには.vice.lblが必要です(--lblで指定するか、--mapと同じ場所にtemplate.vice.lblを置いてください)")
+            print("  !! --symbolには.vice.lblが必要です(--lblで指定するか、--mapと同じ場所に<name>.vice.lblを置いてください)")
         else:
             lbl_labels = load_lbl_labels(lbl_path)
             for sym in args.symbol:

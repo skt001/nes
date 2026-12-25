@@ -1,8 +1,9 @@
 ; ============================================================
 ; sfx.s - 効果音(SFX)エンジン
 ;
-; snd_1ch.sと、書き込み先のPulse(Pulse2)・音量(SND_CTRL_SFX)・既定の
-; テンポは呼び出し側がsfx_note_ticksに設定する。BGMと同じ譜面を
+; snd_1ch.sと同じ実装で、書き込み先がPulse2、音量がSND_CTRL_SFXで
+; ある点だけが異なる。テンポは呼び出し側がsfx_note_ticksに設定する。
+; BGMと同じ譜面を
 ; 同じように解釈する。ループする譜面も、STX/ETXを含む譜面も、BGMと同様に
 ; 動く(止めるのはsfx_stop)。仕組みは、snd_1ch.sの先頭コメントを参照。
 ;
@@ -108,6 +109,9 @@
 
 @tick:
     lda sfx_note_ticks   ; テンポは即値ではなくsfx_note_ticksから読む(可変)
+    bne @ticksOk
+    lda #1                  ; テンポ0は1として扱う(0のままdecすると255になる)
+@ticksOk:
     sta sfx_tick
     ldx #0                  ; このupdateでSND_LOOPを読んだ回数
 

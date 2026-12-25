@@ -127,11 +127,14 @@ morse_title_ptr: .res 2
 sfx_priority:   .res 1
 noise_timer:    .res 1
 noise_type:     .res 1
+noise_volume:   .res 1
+noise_volume_init: .res 1
+noise_fade_acc: .res 1
 sound_desc_ptr: .res 2
 sound_score_lo: .res 1
 .exportzp bgm_title_ptr, sfx_title_ptr, dtmf_title_ptr, morse_title_ptr
 .exportzp sfx_priority, sound_desc_ptr, sound_score_lo
-.exportzp noise_timer, noise_type
+.exportzp noise_timer, noise_type, noise_volume, noise_volume_init, noise_fade_acc
 
 ; ---- 数値変換(num.s) ----
 num_value_lo: .res 1
@@ -146,9 +149,11 @@ vram_queue_count:       .res 1
 vram_queue_put_hi:      .res 1
 vram_queue_put_lo:      .res 1
 vram_queue_put_tile:    .res 1
+.exportzp vram_queue_count, vram_queue_put_hi, vram_queue_put_lo, vram_queue_put_tile
+
+; ---- サンプル(state_game.s) ----
 vram_queue_calc_row:    .res 1
 vram_queue_calc_col:    .res 1
-.exportzp vram_queue_count, vram_queue_put_hi, vram_queue_put_lo, vram_queue_put_tile
 .exportzp vram_queue_calc_row, vram_queue_calc_col
 
 ; ---- 乱数生成(rng.s) ----

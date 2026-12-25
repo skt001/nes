@@ -7,6 +7,7 @@
 .export dtmf_key_char, dtmf_row_timer, dtmf_col_timer
 
 .segment "RODATA"
+
 ; キーの文字。添字は 行*4+列。
 dtmf_key_char:
     .byte "123A456B789C*0#D"

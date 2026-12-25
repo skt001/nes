@@ -11,6 +11,7 @@ tools/gen_period_table.py を経由せず、NESのAPUパルスチャンネルの
 使用例(プロジェクトルートで実行する想定):
     python3 debug/verify_period_table.py
 """
+import sys
 from pathlib import Path
 
 DEFAULT_TABLE = Path(__file__).resolve().parent.parent / "src" / "period_table.s"
@@ -62,11 +63,14 @@ def main():
     else:
         print("不一致なし。period_table.s は式から直接再計算した値と完全に一致した。")
 
-    # 参考: sfx_data.sで実際に使われている2音
-    for note, name in ((76, "ショット音(E5)"), (69, "撃破音(A4)")):
+    # 参考: テンプレートの譜面で使う音(C4=60 は基準、E5=76 は sfx_data.s)
+    for note, name in ((60, "C4"), (76, "E5")):
         p = expected_period(note)
         print(f"参考: note={note} ({name}) 期待period={p}"
               f" freq={midi_note_freq(note):.2f}Hz")
+
+    if mismatches:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

@@ -23,7 +23,7 @@
 .proc main
     jsr load_palettes
     jsr sound_init
-    lda frame_counter
+    lda #0                  ; 固定初期値。START押下時にframe_counterで再初期化する
     jsr rng_init
 
     lda #STATE_TITLE
@@ -35,9 +35,6 @@
     ; 初回NMIのみ入場を許可し、CPU側は初回NMI完了まで待機する
     lda #SYNC_FLAGS_INIT
     sta sync_flags
-
-    lda #PPUCTRL_NMI_ON
-    sta PPUCTRL             ; NMI生成を有効化
 
     jsr state_title_enter   ; タイトル文字列を書き、描画を有効化する
 

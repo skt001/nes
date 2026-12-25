@@ -16,7 +16,7 @@ rng_index255 は255→0のラップアラウンド時、次のindexとして参�
 (seed=255)が例外なく処理できることを確認できる。
 
 使用例(プロジェクトルートで実行する想定):
-    # 通常のseedで、二画面分(=starfield.sと同じ回数)乱数を引いた時の
+    # 通常のseedで、二画面分(1920回)乱数を引いた時の
     # 分布を確認する
     python3 debug/rng_sim.py --stats --seeds 0,1,77,128,254
 
@@ -100,9 +100,9 @@ def cmd_stats(rng256, rng255, seeds, draws):
         r.init(seed)
         vals = [r.next() for _ in range(draws)]
         c = Counter(v & 0x1F for v in vals)
-        nonzero_ratio = sum(1 for v in vals if (v & 0x1F) < 5) / len(vals)  # starfield.sのAND $1F・5種割当を仮定
+        nonzero_ratio = sum(1 for v in vals if (v & 0x1F) < 5) / len(vals)  # 下位5bitを32種の割当に使う場合を仮定
         print(f"seed={seed:3d}: {draws}回抽選, 下位5bit分布 min={min(c.values())} max={max(c.values())}, "
-              f"『0-4』の出現率={nonzero_ratio:.1%} (starfield.s相当の設定なら理論値5/32={5/32:.1%})")
+              f"『0-4』の出現率={nonzero_ratio:.1%} (32種のうち5種を選ぶ設定なら理論値5/32={5/32:.1%})")
 
 
 def cmd_verify_fix(rng256, rng255):

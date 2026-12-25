@@ -108,6 +108,9 @@
 
 @tick:
     lda snd2ch_note_ticks   ; テンポは即値ではなくsnd2ch_note_ticksから読む(可変)
+    bne @ticksOk
+    lda #1                  ; テンポ0は1として扱う(0のままdecすると255になる)
+@ticksOk:
     sta snd2ch_tick
     ldx #0                  ; このupdateでSND_LOOPを読んだ回数
 
