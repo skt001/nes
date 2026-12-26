@@ -1,0 +1,120 @@
+; ============================================================
+; constants.inc - ハードウェアとエンジンの真定数 + 設定の入口
+;
+; 各 .s は .include "constants.inc" のみ。調整してよい数値は
+; 末尾で読む config.inc に集約する。
+; ============================================================
+
+; ---- PPUレジスタ ----
+PPUCTRL   = $2000
+PPUMASK   = $2001
+PPUSTATUS = $2002
+OAMADDR   = $2003
+OAMDATA   = $2004
+PPUSCROLL = $2005
+PPUADDR   = $2006
+PPUDATA   = $2007
+OAMDMA    = $4014
+
+PPUCTRL_NMI_ON  = %10010000
+PPUCTRL_NMI_OFF = %00010000
+
+; ---- コントローラ ----
+JOYPAD1   = $4016
+JOYPAD2   = $4017
+
+BTN_A      = %10000000
+BTN_B      = %01000000
+BTN_SELECT = %00100000
+BTN_START  = %00010000
+BTN_UP     = %00001000
+BTN_DOWN   = %00000100
+BTN_LEFT   = %00000010
+BTN_RIGHT  = %00000001
+
+; ---- 状態 ----
+STATE_TITLE       = 0
+STATE_GAME        = 1
+STATE_PAUSE       = 2
+STATE_STAGE_CLEAR = 3
+STATE_GAMEOVER    = 4
+
+; ---- パワーアップ種別 ----
+PWR_NONE  = 0
+PWR_WIDE  = 1
+PWR_SLOW  = 2
+PWR_BONUS = 3
+PWR_LIFE  = 4
+
+; ---- NMI/CPU フレーム同期フラグ (sync_flags の bit 定義) ----
+SYNC_NMIREADY = %00000001
+SYNC_CPUREADY = %00000010
+SYNC_CPUDONE  = %00000100
+SYNC_FLAGS_INIT = (SYNC_NMIREADY | SYNC_CPUDONE)
+SYNC_FLAGS_NMI_DONE = (SYNC_NMIREADY | SYNC_CPUREADY)
+
+; ---- APUレジスタ ----
+SND1_CTRL  = $4000
+SND1_LO    = $4002
+SND1_HI    = $4003
+SND2_CTRL  = $4004
+SND2_LO    = $4006
+SND2_HI    = $4007
+SND_STATUS = $4015
+NOISE_CTRL = $400C
+NOISE_FREQ = $400E
+NOISE_LEN  = $400F
+
+SND_DUTY_12_5 = %00000000
+SND_DUTY_25   = %01000000
+SND_DUTY_50   = %10000000
+SND_DUTY_25N  = %11000000
+
+SND_FLAG_HALT = %00100000
+SND_FLAG_CVOL = %00010000
+
+SND1_DUTY = SND_DUTY_50
+SND2_DUTY = SND_DUTY_25
+
+SND1_CTRL_BASE = SND1_DUTY | SND_FLAG_HALT | SND_FLAG_CVOL
+SND2_CTRL_BASE = SND2_DUTY | SND_FLAG_HALT | SND_FLAG_CVOL
+SND1_CTRL_MUTE = SND1_CTRL_BASE
+SND2_CTRL_MUTE = SND2_CTRL_BASE
+
+; ---- DTMF (dtmf.s) ----
+DTMF_DUTY      = SND_DUTY_50
+DTMF_CTRL_BASE = DTMF_DUTY | SND_FLAG_HALT | SND_FLAG_CVOL
+DTMF_CTRL_MUTE = DTMF_CTRL_BASE
+DTMF_TERM = 0
+DTMF_REST = ','
+
+; ---- モールス (morse.s) ----
+MORSE_DUTY      = SND_DUTY_50
+MORSE_CTRL_BASE = MORSE_DUTY | SND_FLAG_HALT | SND_FLAG_CVOL
+MORSE_CTRL_MUTE = MORSE_CTRL_BASE
+MORSE_TERM = 0
+MORSE_SPACE = ' '
+
+SND_ENABLE_MASK = %00001011
+
+NOISE_NONE       = 0
+NOISE_HIT        = 1
+NOISE_EXPLODE_SM = 2
+NOISE_EXPLODE_LG = 3
+NOISE_BOMB       = 4
+
+; ---- 譜面データ規約 ----
+SND_TERM        = 0
+SND_CONNECT_ON  = 2
+SND_CONNECT_OFF = 3
+SND_LOOP        = 13
+SND_REST        = 32
+SND_NOTE_MIN    = 33
+SND_NOTE_MAX    = 126
+
+; ---- 画面 ----
+BG_NT_ADDR   = $2000
+BG_ATTR_ADDR = BG_NT_ADDR + $03C0
+TILE_BLANK   = ' '
+
+.include "config.inc"
